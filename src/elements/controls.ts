@@ -50,6 +50,8 @@ fieldset.question { border: 0; min-width: 0; display: flex; flex-direction: colu
 .question .hint { color: var(--_muted); font-size: 0.9em; }
 .question[aria-invalid="true"] .label { color: var(--_risk); }
 .note-field { display: flex; flex-direction: column; gap: 0.3rem; }
+/* Options stack the note box straight above the cards: the gap keeps the box's focus ring clear of them. */
+.note-field + .grid { margin-top: var(--_gap); }
 .note-field .label { font-weight: 600; }
 .sent-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 `;

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- In `options`, the Other comments box keeps a gap above the option cards, so its focus ring is no longer drawn under them.
+
 ## 0.10.3 - 2026-12-01
 
 - Shortened the `show_doc` tool description. The full block syntax and React helpers are in a local authoring reference that ships with the package.
