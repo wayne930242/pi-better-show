@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.10.4 - 2026-12-05
+
 - In `options`, the Other comments box keeps a gap above the option cards, so its focus ring is no longer drawn under them.
 
 ## 0.10.3 - 2026-12-01
