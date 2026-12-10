@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.10.5 - 2026-12-10
+
 - Markdown pages now have a **Copy Markdown** button that copies the whole file as it is on disk when clicked.
 
 ## 0.10.4 - 2026-12-05
