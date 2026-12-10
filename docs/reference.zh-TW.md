@@ -1,4 +1,4 @@
-# pi-better-show 參考 <!-- source: docs/reference.md @ 54848be -->
+# pi-better-show 參考 <!-- source: docs/reference.md @ 1615fc3 -->
 
 [README](../README.zh-TW.md) 背後的完整契約：每一種區塊、core、server、元素與 React 的 API，以及 `show_doc` extension 的細節。請找到需要的那一節，其餘可以略過。
 
@@ -730,6 +730,7 @@ sequenceDiagram
 ### Markdown 頁面
 
 Markdown 頁面是文章加區塊：文章是 Markdown，原始 HTML 保留為文字，上面的每種區塊都會變成它的元素。
+按下頁首的「複製 Markdown」，就會複製當下檔案的完整原文，連同區塊的圍欄標記和原有的換行符號。
 表單、挑選、chip、checklist 或 review 會以訊息的形式送到 agent：steer 進進行中的一輪，agent 閒置時則開始新的一輪（`encodeAnswer`）。
 
 <details>
