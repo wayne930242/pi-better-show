@@ -1,6 +1,6 @@
 import type { Answer } from "../../core/types.ts";
 import { diagramQuote, diagramRef, requoteDiagram } from "./diagram-map.ts";
-import { answerText, failureReason, showFailure } from "./fallback.ts";
+import { answerText, copyButton, failureReason, showFailure } from "./fallback.ts";
 import { type FeedbackWords, mountFeedback } from "./feedback.ts";
 import type { AnswerReply } from "./host-config.ts";
 
@@ -20,6 +20,23 @@ export interface PageOptions {
  */
 export function mountPage(options: PageOptions): { destroy: () => void } {
   const { words, post } = options;
+  const tools = document.querySelector<HTMLElement>("[data-markdown-source]");
+  const source = tools?.dataset.markdownSource;
+  const copy =
+    source && tools
+      ? copyButton(
+          { copy: words.copyMarkdown, copied: words.copied, copyFailed: words.copyMarkdownFailed },
+          async () => {
+            const response = await fetch(source, { cache: "no-store" });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            // Response.text() would strip a leading UTF-8 BOM from the source.
+            return new TextDecoder("utf-8", { ignoreBOM: true, fatal: true }).decode(await response.arrayBuffer());
+          },
+          "pbs-copy-markdown",
+        )
+      : undefined;
+  if (copy) tools?.append(copy);
+
   /** A refused or failed answer reopens its block, and the notice offers its text to paste into pi. */
   const failed = (answer: Answer, element: { answered?: unknown } | null, reason: string): void => {
     // A pick locks itself once taken; clearing `answered` reopens it so the user can try again.
@@ -71,6 +88,7 @@ export function mountPage(options: PageOptions): { destroy: () => void } {
     destroy: () => {
       document.removeEventListener("pbs-answer", onAnswer);
       document.removeEventListener("pbs-diagram-target", onDiagramTarget);
+      copy?.remove();
       feedback.destroy();
     },
   };

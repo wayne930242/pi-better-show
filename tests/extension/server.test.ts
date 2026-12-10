@@ -306,6 +306,24 @@ describe("a Markdown page", () => {
     expect(page.body).toMatch(/<script src="\/[0-9a-f-]{36}\/assets\/page\.js"><\/script>/);
   });
 
+  test("Copy Markdown uses the guarded raw file URL and reads edits without reloading the page", async () => {
+    const name = "doc/修改 & 清單.markdown";
+    const t = await setup({ [name]: "# Old", "other/no.md": "private" }, [name]);
+    const page = await http(t.url(name));
+    const path = /data-markdown-source="([^"]+)"/.exec(page.body)?.[1]?.replaceAll("&amp;", "&");
+    if (!path) throw new Error("no Markdown source URL on page");
+    const source = new URL(path, t.url(name));
+    const updated = "\uFEFF# 修改\r\n\r\n| 欄 |\r\n| -- |\r\n| 值 |\r\n";
+    await Bun.write(join(t.root, name), updated);
+    const raw = await http(source.href);
+    expect(raw.body).toBe(updated);
+    expect(raw.headers["content-security-policy"]).toBe(RAW_POLICY);
+    expect(raw.headers["cache-control"]).toBe("no-store");
+    expect((await http(source.href.replace(/\/[0-9a-f-]{36}\//, "/"))).status).toBe(404);
+    link(t.root, "other/no.md", "doc/link.md");
+    expect((await http(new URL("link.md", source).href)).status).toBe(404);
+  });
+
   test("a block that cannot be drawn shows why and its source, escaped", async () => {
     const t = await setup({ "doc/a.md": BLOCKS }, ["doc/a.md"]);
     const page = await http(t.url("doc/a.md"));
@@ -363,6 +381,7 @@ describe("agent HTML and TSX pages", () => {
       const iframe = /<iframe [^>]*>/.exec(page.body)?.[0] ?? "";
       expect(iframe).toContain('sandbox="allow-scripts allow-forms"');
       expect(iframe).not.toContain("allow-same-origin");
+      expect(page.body).not.toContain("data-markdown-source");
       expect(iframe).toContain(`src="/${new URL(t.server.base).pathname.slice(1)}/frame${join(t.root, "doc", name)}"`);
       expect(page.body).toMatch(/<script src="[^"]*\/assets\/host\.js">/);
     }

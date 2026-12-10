@@ -371,6 +371,7 @@ export function createPageServer(options: PageServerOptions): Promise<PageServer
   /** A document as the user opens it: Markdown rendered, an HTML or TSX page inside its sandboxed frame, anything else raw. */
   const sendPage = (url: URL, response: ServerResponse, file: { path: string; content: Buffer }) => {
     const { path, content } = file;
+    const frame = `${framePrefix}${url.pathname.slice(filesPrefix.length)}`;
     if (MARKDOWN_FILE.test(path)) {
       const source = content.toString("utf8");
       const display = options.displayOf?.(path) ?? basename(path);
@@ -378,13 +379,12 @@ export function createPageServer(options: PageServerOptions): Promise<PageServer
         title: titleOf(source, basename(path)),
         lang: langOf(source),
         prefix,
-        body: `<main>\n${renderBody(source, { display, answered: answered.get(path) ?? new Map() })}</main>`,
+        body: `<main><div class="pbs-page-tools" data-markdown-source="${escapeHtml(frame)}"></div>\n${renderBody(source, { display, answered: answered.get(path) ?? new Map() })}</main>`,
         scripts: ["page.js"],
       });
       return send(response, "text/html; charset=utf-8", PAGE_POLICY, html);
     }
     if (HTML_FILE.test(path) || REACT_FILE.test(path)) {
-      const frame = `${framePrefix}${url.pathname.slice(filesPrefix.length)}`;
       const source = content.toString("utf8");
       const html = pageShell({
         // The panel on this page names the document by it, as the page's own title would.

@@ -195,6 +195,21 @@ body.pbs-host {
   border: 1px solid #777;
 }
 
+.pbs-page-tools {
+  display: flex;
+  justify-content: flex-end;
+}
+.pbs-copy-markdown {
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--pbs-page-line);
+  border-radius: 6px;
+  background: var(--pbs-page-bg);
+  color: var(--pbs-page-fg);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
 /* Feedback panel */
 .pbs-fb-toggle {
   position: fixed;

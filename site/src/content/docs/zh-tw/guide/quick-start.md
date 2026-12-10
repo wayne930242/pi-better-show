@@ -28,6 +28,7 @@ User submitted a form in the HTML review pane:
 | `page` | 你的預設瀏覽器 | 閱讀與決定：區塊、圖、要比較的設計 | 點擊、表單與留言，各自以一則訊息送出 |
 | `edit`（預設） | 你的編輯器 | 想就地修改的 spec 與草稿 | 你的儲存，每個檔案一份淨 diff |
 
+要把整份 Markdown 原文貼到別處，按頁首的「複製 Markdown」。
 agent 編輯檔案時，開啟的頁面會重新載入。關掉最後一個分頁，頁面伺服器 30 秒後停止；下一次 `show_doc` 會再啟動它。
 
 <details>

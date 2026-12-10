@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import type { Answer } from "../../src/core/types.ts";
 import { configure, resetConfiguration } from "../../src/elements/index.ts";
 import { diagramMap } from "../../src/extension/client/diagram-map.ts";
@@ -6,6 +6,7 @@ import { wordsFor } from "../../src/extension/client/feedback.ts";
 import { mountPage } from "../../src/extension/client/markdown-page.ts";
 import { mermaidSvg } from "../../src/server/index.ts";
 import { cleanup, key, mount, root } from "../elements/helpers.ts";
+import { until } from "./helpers.ts";
 
 const FLOW = "flowchart TD\n A[Check] --> B[Done]";
 const STATE = "stateDiagram-v2\n [*] --> Open";
@@ -51,6 +52,49 @@ const pick = (diagram: Element, kind: string, text: string) =>
     new CustomEvent("pbs-diagram-target", { bubbles: true, composed: true, detail: { kind, text } }),
   );
 const quotes = () => [...document.querySelectorAll(".pbs-fb-item blockquote")].map((quote) => quote.textContent);
+
+describe("Copy Markdown", () => {
+  test.each([
+    ["en", "Copy Markdown", "Copied"],
+    ["zh-TW", "複製 Markdown", "已複製"],
+  ] as const)("reads the whole source at click time (%s)", async (lang, label, copied) => {
+    const tools = document.createElement("div");
+    tools.dataset.markdownSource = "/token/frame/report.md";
+    document.body.append(tools);
+    const source = "\uFEFF# 修改清單\r\n\r\n- 第一項  \r\n\r\n```form\r\nquestions: []\r\n```\r\n";
+    // A real clipboard commits the write only after all of the item's promised data is ready.
+    const write = spyOn(navigator.clipboard, "write").mockImplementation(async ([item]) => {
+      if (!item) throw new Error("no clipboard item");
+      const text = await item.getType("text/plain");
+      await navigator.clipboard.writeText(await text.text());
+    });
+    const request = spyOn(globalThis, "fetch").mockResolvedValue(new Response(source));
+    try {
+      page = mountPage({
+        page: "Plan",
+        words: wordsFor(lang),
+        storage: session(),
+        storageKey: "k",
+        post: async () => ({ accepted: true }),
+      });
+      const button = tools.querySelector("button");
+      expect(button?.textContent).toBe(label);
+      expect(request).not.toHaveBeenCalled();
+      button?.click();
+      await until(() => button?.textContent === copied);
+      expect(request.mock.calls[0]?.[0]).toBe(tools.dataset.markdownSource);
+      expect(await navigator.clipboard.readText()).toBe(source);
+      request.mockResolvedValue(new Response("Not found", { status: 404 }));
+      button?.click();
+      await until(() => button?.textContent !== copied);
+      expect(button?.textContent).toBe(wordsFor(lang).copyMarkdownFailed);
+      expect(await navigator.clipboard.readText()).toBe(source);
+    } finally {
+      request.mockRestore();
+      write.mockRestore();
+    }
+  });
+});
 
 describe("a draft's diagram quote across the reload an agent's edit causes", () => {
   test("follows its diagram when the agent adds or removes one before it", async () => {

@@ -730,6 +730,7 @@ A page whose tab you closed opens again when the agent shows it again. `view: "p
 ### Markdown pages
 
 A Markdown page is prose plus blocks: the prose is Markdown with raw HTML left as text, and every block above becomes its element.
+**Copy Markdown** at the top of the page copies the whole file as it is on disk when you click, including block fences and line endings.
 A form, pick, chip, checklist, or review reaches the agent as a message: steered into a running turn, or starting a turn when the agent is idle (`encodeAnswer`).
 
 <details>

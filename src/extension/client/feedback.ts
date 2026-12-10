@@ -11,6 +11,8 @@ export interface FeedbackItem {
 
 export interface FeedbackWords extends FallbackWords {
   feedback: string;
+  copyMarkdown: string;
+  copyMarkdownFailed: string;
   comment: string;
   heading: string;
   hint: string;
@@ -29,6 +31,8 @@ export interface FeedbackWords extends FallbackWords {
 
 const ZH: FeedbackWords = {
   feedback: "回饋",
+  copyMarkdown: "複製 Markdown",
+  copyMarkdownFailed: "複製失敗，請重試",
   comment: "留言",
   heading: "給 agent 的回饋",
   hint: "選取頁面上的文字可以針對那段留言。",
@@ -51,6 +55,8 @@ const ZH: FeedbackWords = {
 };
 const EN: FeedbackWords = {
   feedback: "Feedback",
+  copyMarkdown: "Copy Markdown",
+  copyMarkdownFailed: "Copy failed; try again",
   comment: "Comment",
   heading: "Feedback for the agent",
   hint: "Select text on the page to comment on it.",

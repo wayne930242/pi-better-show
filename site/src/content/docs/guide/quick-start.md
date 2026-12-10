@@ -28,6 +28,7 @@ User submitted a form in the HTML review pane:
 | `page` | Your default browser | Reading and deciding: blocks, diagrams, designs to compare | Clicks, forms, and comments, each sent as a message |
 | `edit` (the default) | Your editor | Specs and drafts you want to change in place | Your saves, as one net diff per file |
 
+To paste the whole Markdown file elsewhere, click **Copy Markdown** at the top of the page.
 Open pages reload when the agent edits the file. Close the last tab and the page server stops after 30 seconds; the next `show_doc` starts it again.
 
 <details>

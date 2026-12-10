@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Markdown pages now have a **Copy Markdown** button that copies the whole file as it is on disk when clicked.
+
 ## 0.10.4 - 2026-12-05
 
 - In `options`, the Other comments box keeps a gap above the option cards, so its focus ring is no longer drawn under them.

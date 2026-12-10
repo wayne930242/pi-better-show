@@ -34,7 +34,17 @@ export function answerText(raw: unknown): string | undefined {
  * Copies `text` to the clipboard. The page is served from 127.0.0.1, a secure context, so the Clipboard API is the
  * normal path; a selected text area with `execCommand("copy")` covers a browser that refuses it.
  */
-export async function copyText(text: string): Promise<boolean> {
+export async function copyText(value: string | Promise<string>): Promise<boolean> {
+  if (typeof value !== "string" && navigator.clipboard?.write && typeof ClipboardItem !== "undefined") {
+    // Start the write during the click: WebKit requires user activation, even when the file is still loading.
+    try {
+      await Promise.all([value, navigator.clipboard.write([new ClipboardItem({ "text/plain": value })])]);
+      return true;
+    } catch {
+      // Try the text-only API and the selection fallback below.
+    }
+  }
+  const text = typeof value === "string" ? value : await value;
   try {
     await navigator.clipboard.writeText(text);
     return true;
@@ -45,6 +55,12 @@ export async function copyText(text: string): Promise<boolean> {
     area.style.cssText = "position:fixed;top:0;left:0;opacity:0";
     document.body.append(area);
     area.select();
+    // A textarea normalizes CRLF to LF. Supply the original string to the copy event instead.
+    area.addEventListener("copy", (event) => {
+      if (!event.clipboardData) return;
+      event.clipboardData.setData("text/plain", text);
+      event.preventDefault();
+    });
     try {
       return document.execCommand("copy");
     } catch {
@@ -57,8 +73,8 @@ export async function copyText(text: string): Promise<boolean> {
 
 /** A copy button that says, for a moment, whether the copy worked; with no text to copy it calls `onEmpty`. */
 export function copyButton(
-  words: FallbackWords,
-  text: () => string | undefined,
+  words: Pick<FallbackWords, "copy" | "copied" | "copyFailed">,
+  text: () => string | Promise<string> | undefined,
   className = "pbs-copy",
   onEmpty?: () => void,
 ): HTMLButtonElement {
@@ -73,13 +89,14 @@ export function copyButton(
       onEmpty?.();
       return;
     }
-    void copyText(value).then((ok) => {
+    const report = (ok: boolean) => {
       button.textContent = ok ? words.copied : words.copyFailed;
       clearTimeout(timer);
       timer = setTimeout(() => {
         button.textContent = words.copy;
       }, 2000);
-    });
+    };
+    void copyText(value).then(report, () => report(false));
   });
   return button;
 }
