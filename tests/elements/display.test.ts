@@ -33,6 +33,21 @@ describe("pbs-callout", () => {
     expect(one(el, '[part="title"]').textContent).toBe("Caution");
   });
 
+  test("the host's linkUrl rewrites a link, or keeps only its label", () => {
+    const el = mount<AlertData>("pbs-callout", {
+      tone: "note",
+      title: "",
+      body: "See the [cache](https://example.com/c).",
+    });
+    configure({ linkUrl: (href) => `/out?u=${encodeURIComponent(href)}` });
+    expect(one(el, "a").getAttribute("href")).toBe("/out?u=https%3A%2F%2Fexample.com%2Fc");
+    configure({ linkUrl: () => undefined });
+    expect(all(el, "a[href]")).toEqual([]);
+    expect(one(el, "p").textContent).toBe("See the cache.");
+    configure({ linkUrl: undefined });
+    expect(one(el, "a").getAttribute("href")).toBe("https://example.com/c");
+  });
+
   test("the probe renders as text", () => {
     const el = mount<AlertData>("pbs-callout", { tone: "note", title: PROBE_TEXT, body: PROBE_TEXT });
     expectInert(el);

@@ -36,6 +36,7 @@ for (const segment of parse(markdown)) {
 
 - 區塊之間的文章：沒有整份文件的元素，所以宿主自己渲染 `markdown` 片段。
 - 圖片、review 圖片與原型：`configure({ diagramUrl, imageUrl, pageUrl })`，Mermaid 由 `pi-better-show/server` 繪製。
+- 行內連結：`configure({ linkUrl })` 改寫連結的目的地，或回傳 `undefined` 只顯示連結文字。
 - 送出後鎖定元素：把 `answered` 設成已送出的欄位。
 - 信任：`validateAnswer` 檢查來自不受信任用戶端的答案。
 - 外觀：元素或任何祖先上的 `--pbs-*` 自訂屬性。

@@ -36,6 +36,7 @@ for (const segment of parse(markdown)) {
 
 - Prose between blocks: there is no whole-document element, so the host renders the `markdown` segments itself.
 - Diagram images, review images, and prototypes: `configure({ diagramUrl, imageUrl, pageUrl })`, with Mermaid drawn by `pi-better-show/server`.
+- Inline links: `configure({ linkUrl })` rewrites a link's destination, or returns `undefined` to show only its label.
 - Locking an element after delivery: set `answered` to the submitted fields.
 - Trust: `validateAnswer` checks an answer from an untrusted client.
 - The look: `--pbs-*` custom properties on an element or any ancestor.

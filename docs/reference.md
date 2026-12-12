@@ -610,7 +610,7 @@ A pick (`pbs-options`) or a chip (`pbs-suggest`) sends at once and locks itself 
 
 ### Configure
 
-The host looks after what an element must not do itself: where diagram images, review images, and prototypes come from, the words, and whether a diagram can be pointed at.
+The host looks after what an element must not do itself: where diagram images, review images, and prototypes come from, where links go, the words, and whether a diagram can be pointed at.
 
 ```ts
 configure({
@@ -618,6 +618,7 @@ configure({
   diagramUrl: (source, scheme) => `/diagram.svg?...`,   // an image URL for pbs-diagram; without it the source is shown
   imageUrl: (ref) => `/files/${ref}`,                    // a review item's `image`; default admits http(s) and raster data URLs only
   pageUrl: (ref) => `/pages/${ref}`,                     // a review item's `page`, shown in a sandboxed frame; without it, its name
+  linkUrl: (href) => undefined,                          // an inline link's http(s) destination; undefined keeps only the label; without it, links open as written
   diagramMap: async (url) => readTargets(url),           // makes a diagram's nodes and edges clickable (below); without it the diagram is an image
 });
 ```

@@ -1,5 +1,6 @@
 import { inline } from "../core/inline.ts";
 import type { InlineToken } from "../core/types.ts";
+import { configuration } from "./config.ts";
 
 /**
  * DOM building without markup: every string an element shows reaches the page as a text node or an attribute
@@ -68,7 +69,11 @@ function tokenNode(token: InlineToken): Node {
       const children = token.children.map(tokenNode);
       // Core already admits http(s) only; a link that is not one is shown as its text.
       if (!SAFE_HREF.test(token.href)) return h("span", null, children);
-      return h("a", { href: token.href, target: "_blank", rel: "noopener noreferrer" }, children);
+      // A host may rewrite the destination, or return undefined to keep only the label.
+      const hook = configuration().linkUrl;
+      const href = hook ? hook(token.href) : token.href;
+      if (href === undefined) return h("span", null, children);
+      return h("a", { href, target: "_blank", rel: "noopener noreferrer" }, children);
     }
   }
 }

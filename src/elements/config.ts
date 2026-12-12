@@ -37,6 +37,11 @@ export interface Configuration {
   imageUrl: (ref: string) => string | undefined;
   /** Turns a review item's `page` into a URL for a sandboxed frame; `undefined` shows the reference as text. */
   pageUrl: ((ref: string) => string | undefined) | undefined;
+  /**
+   * Turns an inline Markdown link's http(s) destination into the URL its `<a>` opens; `undefined` from the hook shows the
+   * label as plain text. Left unset, every http(s) link opens as written.
+   */
+  linkUrl: ((href: string) => string | undefined) | undefined;
 }
 
 /** An image reference is shown only when it is an http(s) URL or a raster data URL, unless the host resolves it. */
@@ -47,7 +52,14 @@ let current: Configuration = initial();
 const listeners = new Set<() => void>();
 
 function initial(): Configuration {
-  return { strings: {}, diagramUrl: undefined, diagramMap: undefined, imageUrl: defaultImageUrl, pageUrl: undefined };
+  return {
+    strings: {},
+    diagramUrl: undefined,
+    diagramMap: undefined,
+    imageUrl: defaultImageUrl,
+    pageUrl: undefined,
+    linkUrl: undefined,
+  };
 }
 
 export const configuration = (): Configuration => current;
@@ -73,6 +85,7 @@ export function configure(options: Partial<Configuration>): void {
     diagramMap: "diagramMap" in options ? options.diagramMap : current.diagramMap,
     imageUrl: "imageUrl" in options ? (options.imageUrl ?? defaultImageUrl) : current.imageUrl,
     pageUrl: "pageUrl" in options ? options.pageUrl : current.pageUrl,
+    linkUrl: "linkUrl" in options ? options.linkUrl : current.linkUrl,
   };
   for (const listener of listeners) listener();
 }
