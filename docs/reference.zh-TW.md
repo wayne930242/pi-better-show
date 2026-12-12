@@ -1,4 +1,4 @@
-# pi-better-show 參考 <!-- source: docs/reference.md @ 1615fc3 -->
+# pi-better-show 參考 <!-- source: docs/reference.md @ 089be4c -->
 
 [README](../README.zh-TW.md) 背後的完整契約：每一種區塊、core、server、元素與 React 的 API，以及 `show_doc` extension 的細節。請找到需要的那一節，其餘可以略過。
 
@@ -610,7 +610,7 @@ el.answered = event.detail.fields;           // once delivered: locks the elemen
 
 ### 設定
 
-元素本身不該做的事由宿主負責：圖、review 圖片與原型從哪裡來、用字，以及圖能不能被指點。
+元素本身不該做的事由宿主負責：圖、review 圖片與原型從哪裡來、連結通往哪裡、用字，以及圖能不能被指點。
 
 ```ts
 configure({
@@ -618,6 +618,7 @@ configure({
   diagramUrl: (source, scheme) => `/diagram.svg?...`,   // an image URL for pbs-diagram; without it the source is shown
   imageUrl: (ref) => `/files/${ref}`,                    // a review item's `image`; default admits http(s) and raster data URLs only
   pageUrl: (ref) => `/pages/${ref}`,                     // a review item's `page`, shown in a sandboxed frame; without it, its name
+  linkUrl: (href) => undefined,                          // an inline link's http(s) destination; undefined keeps only the label; without it, links open as written
   diagramMap: async (url) => readTargets(url),           // makes a diagram's nodes and edges clickable (below); without it the diagram is an image
 });
 ```
