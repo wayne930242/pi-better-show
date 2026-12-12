@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.10.6 - 2026-12-13
+
 - `configure({ linkUrl })` lets a host rewrite an inline link's destination, or return `undefined` to show only its label as plain text. Without it, http(s) links open as before.
 
 ## 0.10.5 - 2026-12-10
