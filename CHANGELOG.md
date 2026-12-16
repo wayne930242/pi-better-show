@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.11.0 - 2026-12-16
 
 - Pressing Enter on a `form` choice or in its Other field keeps the draft open. Use the send button or Ctrl/Cmd+Enter to submit.
 
