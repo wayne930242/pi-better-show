@@ -5,7 +5,7 @@ description: Ask for a page, answer it by clicking, and choose between the page 
 
 1. **Ask the agent to show you something.** "Lay out the two cache options and let me pick" is enough. The agent writes a Markdown file with blocks and calls `show_doc`; the call returns at once, so the agent is not waiting on you.
 2. **Read the page.** `view: "page"` opens it in your default browser: prose, an alert, options side by side, a form.
-3. **Answer by clicking.** Pick an option, fill the form, press Send. Select a passage to comment on it, and the feedback panel collects your comments with an overall note.
+3. **Check the button before you answer.** In `options`, **Choose and send** sends that choice immediately. In a `form`, you can change your choices until you submit them together.
 4. **The agent reads your answer as a message.** It steers into a running turn, or starts a turn when the agent is idle.
 
 ![A decision page: an alert, two options, and a form](/pi-better-show/images/decide.png)
@@ -18,6 +18,14 @@ User submitted a form in the HTML review pane:
 - extras: WAL mode, Nightly backup
 - note: The API runs on two hosts next month.
 ```
+
+## Try a form
+
+Open the [report example](https://github.com/wayne930242/pi-better-show/blob/main/examples/report.md) with `show_doc` in page view.
+Choose a frequency, then check one or more sections to include.
+A recommendation is a suggestion, not a selection.
+The count shows how many required questions you have answered, even if you checked several boxes for one question.
+Press **Send all answers** to send both answers and any comments in one message.
 
 ## Page or edit
 

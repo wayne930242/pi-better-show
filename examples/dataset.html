@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>報表抽樣條件</title>
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      color-scheme: light dark;
+      --accent: light-dark(#125da3, #8dc5ff);
+      --muted: light-dark(#516574, #b3c4d3);
+      --line: light-dark(#b2c3d1, #52616e);
+      accent-color: var(--accent);
+    }
+    body { margin: 0; font: 16px/1.55 system-ui, sans-serif; background: light-dark(#f3f6f8, #111922); color: light-dark(#182b3b, #ecf3fa); }
+    main { max-width: 48rem; margin: auto; padding: clamp(1rem, 4vw, 2rem); background: light-dark(white, #19232d); }
+    h1 { font-size: 1.45rem; margin: 0; }
+    p { margin: .35rem 0 1.5rem; color: var(--muted); }
+    form { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+    label { font-weight: 600; }
+    select, input { display: block; margin: .4rem 0 0; width: 100%; min-height: 44px; }
+    select { font: inherit; padding: .4rem; border: 1px solid var(--line); border-radius: .5rem; }
+    output { float: right; color: var(--accent); font-variant-numeric: tabular-nums; }
+    button { grid-column: 1 / -1; justify-self: end; min-height: 48px; padding: .6rem 1.25rem; border: none; border-radius: .55rem; font: inherit; font-weight: 600; cursor: pointer; background: var(--accent); color: light-dark(white, #0b2540); }
+    button:disabled { opacity: .65; cursor: wait; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>報表抽樣條件</h1>
+    <p>選擇資料集，再拖曳滑桿調整抽樣比例。按「送出全部答案」才會送出這兩個值。</p>
+    <form action="cgi-bin:pi-answer">
+      <label>資料集
+        <select name="資料集">
+          <option>本月訂單</option>
+          <option>上月訂單</option>
+          <option>本季訂單</option>
+        </select>
+      </label>
+      <div>
+        <output for="ratio" id="percent">40%</output>
+        <label for="ratio">抽樣比例（%）</label>
+        <input id="ratio" name="抽樣百分比" type="range" min="10" max="100" step="10" value="40">
+      </div>
+      <button type="submit">送出全部答案</button>
+    </form>
+  </main>
+  <script>
+    const ratio = document.getElementById('ratio');
+    const percent = document.getElementById('percent');
+    function showRatio() {
+      percent.value = ratio.value + '%';
+      ratio.setAttribute('aria-valuetext', percent.value);
+    }
+    ratio.addEventListener('input', showRatio);
+    showRatio();
+  </script>
+</body>
+</html>

@@ -62,8 +62,12 @@ describe("pbs-form", () => {
     const el = mount("pbs-form", form);
     expect(one(el, '[part="title"]').textContent).toBe("Decide");
     expect(all(el, '[part="question"]').length).toBe(3);
-    expect(one(el, ".req").textContent).toBe("*");
-    expect(text(el)).toContain("(required)");
+    expect(all(el, 'legend [part="requirement"]').map((label) => label.textContent)).toEqual([
+      "Single choice · required",
+      "Multiple choice · optional",
+      "Text · optional",
+    ]);
+    expect(one(el, '[part="submit"]').textContent).toBe("Send all answers");
     expect(one(el, '[part="hint"]').textContent).toBe("Pick one");
     expect(one(el, '[part="badge"]').textContent).toBe("Recommended");
     expect(all<HTMLInputElement>(el, '[part="other"]').map((box) => box.placeholder)).toEqual([
@@ -74,6 +78,82 @@ describe("pbs-form", () => {
     const area = one(el, "textarea");
     expect(root(el).getElementById(area.getAttribute("aria-labelledby") as string)?.textContent).toContain("Why?");
     expectCspSafe(el);
+  });
+
+  test("native cards are editable drafts, independent of recommendations, until the host accepts", () => {
+    const el = mount(
+      "pbs-form",
+      { ...form, questions: form.questions.map((q) => ({ ...q, required: true })) },
+      { lang: "zh-TW" },
+    );
+    expect(text(el)).toContain("單選 · 必填");
+    expect(text(el)).toContain("可複選 · 至少一項");
+    expect(text(el)).toContain("文字 · 必填");
+    expect(one(el, '[part="submit"]').textContent).toBe("送出全部答案");
+    const progress = () => one(el, '[part="progress"]').textContent;
+    expect(progress()).toBe("必填題已填 0 / 3");
+    expect(radios(el).some((input) => input.checked)).toBe(false);
+    const got = answers();
+    try {
+      one(el, "label .note").click();
+      expect(radios(el)[1]?.checked).toBe(true);
+      one(el, 'label[part="choice"]').click();
+      expect(radios(el).map((input) => input.checked)).toEqual([true, false, false]);
+      expect(progress()).toBe("必填題已填 1 / 3");
+      check(boxes(el)[0] as HTMLInputElement);
+      check(boxes(el)[1] as HTMLInputElement);
+      expect(progress()).toBe("必填題已填 2 / 3");
+      type(one(el, "textarea"), "  ");
+      type(one(el, '[part="note"]'), "why");
+      expect(progress()).toBe("必填題已填 2 / 3");
+      type(one(el, "textarea"), "ok");
+      el.density = "compact";
+      el.scheme = "dark";
+      expect(progress()).toBe("必填題已填 3 / 3");
+      expect(got.details).toEqual([]);
+      got.cancel = true;
+      click(one(el, '[part="submit"]'));
+      expect(one(el, '[part="status"]').textContent).toBe("");
+      expect(got.details[0]?.fields).toEqual([
+        ["form", "Decide"],
+        ["store", "sqlite"],
+        ["extras", "ttl, wal"],
+        ["why", "ok"],
+        ["pi-note", "why"],
+      ]);
+      got.cancel = false;
+      check(boxes(el)[0] as HTMLInputElement, false);
+      click(one(el, '[part="submit"]'));
+      expect(got.details[1]?.fields[2]).toEqual(["extras", "wal"]);
+      el.answered = got.details[1]?.fields;
+      expect(root(el).querySelector("input, textarea, button")).toBeNull();
+    } finally {
+      got.stop();
+    }
+  });
+
+  test("progress uses the same trimmed Other value as validation and clears stale errors on correction", () => {
+    const el = mount("pbs-form", form);
+    const other = one<HTMLInputElement>(el, '[part="other"]');
+    type(other, "  ");
+    click(one(el, '[part="submit"]'));
+    expect(root(el).activeElement === other).toBe(true);
+    expect(one(el, '[part="progress"]').textContent).toBe("Required: 0 of 1 answered");
+    type(other, "custom");
+    expect(one(el, '[part="error"]').textContent).toBe("");
+    expect(one(el, '[part="question"]').hasAttribute("aria-invalid")).toBe(false);
+    expect(one(el, '[part="progress"]').textContent).toBe("Required: 1 of 1 answered");
+    type(other, "");
+    expect(one(el, '[part="progress"]').textContent).toBe("Required: 0 of 1 answered");
+  });
+
+  test("an all-optional form counts answered questions and honours overrides", () => {
+    const el = mount("pbs-form", { ...form, questions: form.questions.slice(1), submit: "Go" });
+    type(one(el, "textarea"), "ok");
+    expect(one(el, '[part="progress"]').textContent).toBe("1 of 2 answered");
+    configure({ strings: { en: { formProgress: "{done}/{total}" } } });
+    expect(one(el, '[part="progress"]').textContent).toBe("1/2");
+    expect(one(el, '[part="submit"]').textContent).toBe("Go");
   });
 
   test("submits single, multi, other, and text answers as the Answer, which encodes as the agent reads it", () => {

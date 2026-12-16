@@ -37,18 +37,46 @@ export const controlCss = `
 .pros li::before { content: "+"; color: var(--_ok); }
 .cons li::before { content: "\\2212"; color: var(--_risk); }
 
-.option > .row { margin-top: 0.75rem; }
+.option { display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.option > .row { margin-top: auto; padding-top: var(--_gap); }
+.option .badge { max-width: 100%; white-space: normal; }
+.option .btn, .questionnaire .btn { min-height: 44px; max-width: 100%; overflow-wrap: anywhere; }
 .panel[data-selected] { border-color: var(--_accent); background: color-mix(in srgb, var(--_accent) 8%, var(--_bg)); }
 .panel[data-dim] { opacity: 0.6; }
 .btn[aria-disabled="true"] { opacity: 0.6; cursor: default; }
 
 .form-panel { display: flex; flex-direction: column; gap: var(--_gap); }
 .form-panel > .title { font-size: 1.1em; font-weight: 650; }
-fieldset.question { border: 0; min-width: 0; display: flex; flex-direction: column; gap: 0.4rem; }
-.question .label { font-weight: 600; }
-.question .req { color: var(--_risk); }
+.questionnaire { gap: calc(1.35 * var(--_gap)); overflow-wrap: anywhere; }
+fieldset.question { border: 0; min-width: 0; }
+.question .label { width: 100%; font-size: 1.1em; font-weight: 650; }
+.question .prompt { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; column-gap: 0.6em; }
+.question .requirement { font-size: 0.83em; font-weight: 400; color: var(--_muted); }
 .question .hint { color: var(--_muted); font-size: 0.9em; }
-.question[aria-invalid="true"] .label { color: var(--_risk); }
+.question[aria-invalid="true"] .label, .question[aria-invalid="true"] .requirement { color: var(--_risk); }
+.question .choices, .question textarea { margin-top: calc(0.55 * var(--_gap)); }
+.question .choices { gap: calc(0.7 * var(--_gap)); }
+.question .cards {
+  display: grid; gap: inherit;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr));
+}
+.question .cards:has(.note) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+.question .cards:empty { display: none; }
+.question .check { min-width: 0; min-height: 44px; padding: calc(0.8 * var(--_pad)) var(--_pad); align-items: center; }
+.question .check:has(.note) { align-items: flex-start; }
+.question .check:has(:checked) { box-shadow: inset 0 0 0 1px var(--_accent); }
+.question .check:has(:focus-visible) { outline: 2px solid var(--_warn); outline-offset: 2px; }
+.question .check input:is([type="checkbox"], [type="radio"]) { width: 1.18em; height: 1.18em; font: inherit; margin: 0; }
+.question .check:has(.note) input { margin-top: 0.2em; }
+.question .check .text { font-weight: 600; }
+.question .check .note { margin-top: var(--_pad-s); font-weight: 400; font-size: 0.95em; }
+.question .check .badge { white-space: normal; max-width: calc(100% - 0.4rem); }
+.question .custom { position: relative; }
+.question .custom label { display: flex; cursor: pointer; }
+.question .custom label::after { content: ""; position: absolute; inset: 0; }
+.question .custom .other { min-width: 0; position: relative; }
+.questionnaire .error:empty, .questionnaire .row .status:empty { position: absolute; }
+.questionnaire .progress { margin-inline-end: auto; font-variant-numeric: tabular-nums; }
 .note-field { display: flex; flex-direction: column; gap: 0.3rem; }
 /* Options stack the note box straight above the cards: the gap keeps the box's focus ring clear of them. */
 .note-field + .grid { margin-top: var(--_gap); }

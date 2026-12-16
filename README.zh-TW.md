@@ -43,8 +43,8 @@ User submitted a form in the HTML review pane:
 | 種類 | 顯示 | 你的回答方式 |
 |---|---|---|
 | `alert`、`cards`、`stats` | 帶語氣的提示與方塊 | |
-| `options` | 附優缺點的選項 | 挑一個 |
-| `form` | 單選、多選與文字問題 | Send |
+| `options` | 附優缺點的選項 | 按「選擇並送出」立即作答 |
+| `form` | 單選、複選與文字問題 | 可改選，最後一次送出全部答案 |
 | `review` | 要比較的設計或原型 | 留言、挑選 |
 | `checklist`、`suggest` | 要勾選的項目、快速回覆 chip | Send、點擊 |
 | `table`、`steps`、`tree`、`mindmap` | 可排序的列、時間軸、目錄樹、大綱 | |

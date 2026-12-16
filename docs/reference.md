@@ -91,7 +91,8 @@ It takes no answer.
 
 ### Options
 
-Choices side by side with pros and cons; the reader picks one, and the pick is the answer.
+Use `options` for a standalone decision: **Choose and send** sends that option immediately.
+If the reader needs to compare and revise several answers, put the alternatives in a single `form` instead.
 
 ~~~markdown
 ```options
@@ -126,7 +127,9 @@ User picked "SQLite".
 
 ### Form
 
-Several questions answered in one go: single choice, multiple choice, or free text. Send delivers every answer in one message.
+Click a card to select it, including its label or note.
+A recommendation marks the author's preference without selecting anything.
+The reader can change any answer before sending all the answers in one message, as in the [report example](../examples/report.md).
 
 ~~~markdown
 ```form
@@ -163,8 +166,10 @@ User submitted a form in the HTML review pane:
 - A question has a `name` (the key in the answer; it defaults to the label), a `label`, an optional `hint`, and `required`. Its `type` is `single` (the default when it has `choices`), `multi`, or `text` (the default without `choices`).
 - A `choices` entry is a string, or `{value, label, note, recommended}`.
 - `other` adds a box for an answer of the reader's own: a label for the box, or `false` to remove it. A choice question ends with such a box unless `other: false`.
-- A required question must be answered before Send. A question left empty is sent as `(no answer)`.
-- The form stays editable after sending, so the reader can send a changed answer.
+- Each question shows its type and whether it is required. A required `multi` needs at least one answer.
+- Progress counts required questions answered, or all questions answered if every question is optional. Blank text and extra comments do not count.
+- A missing required answer blocks submission and moves focus to the first incomplete question. An unanswered optional question is sent as `(no answer)`.
+- The form stays editable until the host sets `answered`.
 
 </details>
 
@@ -576,7 +581,7 @@ A host gives an element the block's parsed `data` and listens for `pbs-answer` (
 | `pbs-callout` | `alert` | `AlertData` | | `callout` `header` `icon` `title` `body` |
 | `pbs-cards` | `cards` | `CardsData` | | `grid` `card` `title` `icon` `body` |
 | `pbs-options` | `options` | `OptionsData` | `pick` | `grid` `option` `title` `badge` `body` `pros` `cons` `actions` `pick` `status` |
-| `pbs-form` | `form` | `FormData` | `form` | `form` `title` `question` `label` `hint` `choices` `choice` `badge` `other` `textarea` `error` `actions` `submit` `status` `sent` |
+| `pbs-form` | `form` | `FormData` | `form` | `form` `title` `question` `label` `requirement` `hint` `choices` `choice` `badge` `other` `textarea` `error` `actions` `progress` `submit` `status` `sent` |
 | `pbs-review` | `review` | `ReviewData` | `review` | `review` `title` `group` `items` `item` `item-title` `pick` `media` `image` `enlarge` `frame` `unavailable` `body` `comment` `actions` `submit` `status` `lightbox` `lightbox-image` `lightbox-title` `position` `nav` `previous` `next` `lightbox-pick` `lightbox-comment` `close` `sent` |
 | `pbs-mindmap` | `mindmap` | `MindmapData` | | `mindmap` `tree` `item` `node` `toggle` `label` `group` |
 | `pbs-suggest` | `suggest` | `SuggestData` | `suggest` | `suggest` `chips` `chip` `status` |
@@ -778,6 +783,7 @@ A quote names one element: only when two elements of a diagram would read alike 
 An agent that needs more than blocks writes a page of its own: `.html`, or `.tsx`/`.jsx`.
 Either runs in `<iframe sandbox="allow-scripts allow-forms">` without `allow-same-origin`: no storage, no cookies, and no way to answer on its own.
 A `<form action="cgi-bin:pi-answer">` or `piBetterShow.send(fields)` answers through the page around the frame.
+For a dropdown and a slider, see the [dataset and sampling example](../examples/dataset.html): the named `select` and `input` send their current values together.
 
 <details>
 <summary>How an answer leaves the frame</summary>

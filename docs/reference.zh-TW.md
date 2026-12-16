@@ -91,7 +91,8 @@ pi-better-show/extension  the pi extension: `show_doc`, a loopback page server, 
 
 ### Options
 
-並排的選項，附優缺點；使用者挑一個，挑選就是答案。
+只要決定一件事時，用 `options`，按「選擇並送出」就會立刻送出該選項。
+如果讀者要一起比較、修改好幾個答案，就把選項放在同一份 `form`。
 
 ~~~markdown
 ```options
@@ -126,7 +127,9 @@ User picked "SQLite".
 
 ### Form
 
-一次回答多個問題：單選、多選或自由文字。Send 會把所有答案放在同一則訊息送出。
+點卡片上的標題或說明都能選取該項。
+建議標記表示作者偏好這個選項，不會替讀者選取。
+例如在[報表範例](../examples/report.md)裡，讀者可以隨時改選，最後再把所有答案放在同一則訊息送出。
 
 ~~~markdown
 ```form
@@ -163,8 +166,10 @@ User submitted a form in the HTML review pane:
 - 問題有 `name`（答案裡的鍵；預設為 label）、`label`、選填的 `hint` 與 `required`。它的 `type` 是 `single`（有 `choices` 時的預設）、`multi` 或 `text`（沒有 `choices` 時的預設）。
 - `choices` 的一項是字串，或 `{value, label, note, recommended}`。
 - `other` 加一個讓使用者自己作答的欄位：可以是欄位的標籤，或用 `false` 移除。選擇題預設以這樣的欄位結尾，除非寫 `other: false`。
-- 必填的問題要答完才能 Send。留空的問題會以 `(no answer)` 送出。
-- 表單送出後仍可編輯，所以使用者可以再送一份修改過的答案。
+- 每題都會標示題型與是否必填。必填的複選題 `multi` 至少要選一項。
+- 進度顯示已回答幾題必填題；如果全部選填，就計算所有已回答的題目。空白文字和其他意見不算作答。
+- 必填題漏答時，表單會停止送出，並把焦點移到第一題漏答的必填題。留空的選填題會以 `(no answer)` 送出。
+- 在宿主設定 `answered` 之前，讀者仍可修改答案。
 
 </details>
 
@@ -576,7 +581,7 @@ el.answered = event.detail.fields;           // once delivered: locks the elemen
 | `pbs-callout` | `alert` | `AlertData` | | `callout` `header` `icon` `title` `body` |
 | `pbs-cards` | `cards` | `CardsData` | | `grid` `card` `title` `icon` `body` |
 | `pbs-options` | `options` | `OptionsData` | `pick` | `grid` `option` `title` `badge` `body` `pros` `cons` `actions` `pick` `status` |
-| `pbs-form` | `form` | `FormData` | `form` | `form` `title` `question` `label` `hint` `choices` `choice` `badge` `other` `textarea` `error` `actions` `submit` `status` `sent` |
+| `pbs-form` | `form` | `FormData` | `form` | `form` `title` `question` `label` `requirement` `hint` `choices` `choice` `badge` `other` `textarea` `error` `actions` `progress` `submit` `status` `sent` |
 | `pbs-review` | `review` | `ReviewData` | `review` | `review` `title` `group` `items` `item` `item-title` `pick` `media` `image` `enlarge` `frame` `unavailable` `body` `comment` `actions` `submit` `status` `lightbox` `lightbox-image` `lightbox-title` `position` `nav` `previous` `next` `lightbox-pick` `lightbox-comment` `close` `sent` |
 | `pbs-mindmap` | `mindmap` | `MindmapData` | | `mindmap` `tree` `item` `node` `toggle` `label` `group` |
 | `pbs-suggest` | `suggest` | `SuggestData` | `suggest` | `suggest` `chips` `chip` `status` |
@@ -778,6 +783,7 @@ quote 只指一個元素：只有圖裡兩個元素讀起來一樣時，才會�
 agent 需要區塊以外的東西時，會自己寫一頁：`.html`，或 `.tsx`/`.jsx`。
 兩者都在 `<iframe sandbox="allow-scripts allow-forms">` 中執行，沒有 `allow-same-origin`：沒有儲存空間、沒有 cookie，也沒有自己作答的辦法。
 `<form action="cgi-bin:pi-answer">` 或 `piBetterShow.send(fields)` 透過 frame 外面的頁面作答。
+下拉選單和滑桿的寫法見[資料集與抽樣範例](../examples/dataset.html)：有名稱的 `select` 與 `input` 會一起送出當下的值。
 
 <details>
 <summary>答案如何離開 frame</summary>

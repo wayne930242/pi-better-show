@@ -35,6 +35,17 @@ describe("pbs-options", () => {
     expectCspSafe(el);
   });
 
+  test("only an immediate pick promises to send, including its accessible name", () => {
+    const el = mount("pbs-options", options);
+    expect(one(el, "button").textContent).toBe("Choose and send");
+    el.lang = "zh-Hant";
+    expect(one(el, "button").textContent).toBe("選擇並送出");
+    expect(one(el, "button").getAttribute("aria-label")).toBe("選擇並送出: SQLite");
+    const review = mount("pbs-review", { pick: true, items: [{ name: "A" }] }, { lang: "zh-Hant" });
+    expect(text(review)).toContain("選這個");
+    expect(text(review)).not.toContain("選擇並送出");
+  });
+
   test("a pick dispatches one bubbling, composed pbs-answer with the block's ref, then the element locks", () => {
     const got = answers();
     const el = mount("pbs-options", options);

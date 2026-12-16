@@ -21,7 +21,14 @@ Use a fenced code block with the kind as its first word. Except where noted, the
 | `stats` | List of `{label, value, delta, tone, note}` | Metric tiles |
 | `tree` | Indented text; see below | Expandable directory tree |
 
-`form`: `type` is `single`, `multi` or `text`. Each choice is a label or `{value, label, note, recommended}`. Choice questions include a box for the user's own answer unless `other: false`; set `other` to a string to change its label. Put page decisions at the end of the page; use the question tool for one short standalone question.
+`options` sends immediately. Reserve it for a standalone pick; never repeat the same decision in a `form`.
+For several questions or a choice after a comparison, put one `form` at the end so the reader can revise every answer before sending.
+Use `note` on each choice for trade-offs, or `cards` for a read-only comparison. A `recommended` badge does not select a choice.
+Use the question tool for one short standalone question.
+
+`form`: `type` is `single`, `multi` or `text`. Each choice is a label or `{value, label, note, recommended}`.
+Use `required: true` to require an answer (at least one selection for `multi`).
+Choice questions include a box for the user's own answer unless `other: false`; set `other` to a string to change its label.
 
 `review`: `image` is an image path and `page` an HTML prototype path. Items are named A, B, C… unless they set `name`. `pick: true` or a button label alone selects one favourite. `pickMode: grouped` selects one per group (set `group` on every item); `pickMode: multi` allows any number.
 
@@ -29,6 +36,9 @@ Use a fenced code block with the kind as its first word. Except where noted, the
 
 ## HTML and React
 
-HTML runs as written in a sandbox with scripts and forms, no storage or requests to other sites. Submit fields with `<form action="cgi-bin:pi-answer">` or `piBetterShow.send(fields)`.
+HTML runs as written in a sandbox with scripts and forms, no storage or requests to other sites.
+For a dropdown or slider, put `<select name="dataset">` and `<input type="range" name="percent">` in one `<form action="cgi-bin:pi-answer">` with a submit button.
+Show the current percentage in an `output` on input. Only the named controls submit values.
+Use `piBetterShow.send(fields)` instead of the form action for a scripted submission.
 
 Use `.tsx`/`.jsx` with a default-exported React component for tabs, filters and recomputing inputs. React is built in; import sibling modules, not CSS. The `pi-kit` module exports `PbsBlock`, `PbsForm`, `PbsOptions`, `PbsReview`, `PbsChecklist`, `PbsTable`, `PbsCallout`, `PbsCards`, `PbsMindmap`, `PbsSuggest`, `PbsSteps`, `PbsStats`, `PbsDiff`, `PbsDiagram`, `PbsTree`. The components take `data` and `onAnswer`; `PbsBlock` draws a parsed block. The module also exports `parse`, `encodeAnswer`, and `send(answer or fields)`.

@@ -46,41 +46,52 @@ export class PbsForm extends PbsElement<FormData> {
     const title = data.title && h("div", { part: "title", class: "title" }, inlineNodes(data.title));
     if (this.answered) return this.sentView(data, title);
 
-    const groups: HTMLElement[] = [];
     const questions = data.questions.map((question, index) => {
-      const group = this.question(question, entries[index] as Entry);
-      groups.push(group);
-      return group;
+      const entry = entries[index] as Entry;
+      return { question, entry, group: this.question(question, entry), answer: () => answerOf(question, entry) };
     });
+    const required = questions.filter(({ question }) => question.required);
+    const tracked = required.length ? required : questions;
     const error = h("p", { part: "error", class: "error", role: "alert" });
-    const { row, status } = submitRow(data.submit ? inlinePlain(data.submit) : this.t("send"));
+    const progress = h("span", { part: "progress", class: "status progress", "aria-live": "polite" });
+    const { row, status } = submitRow(
+      data.submit ? inlinePlain(data.submit) : this.t(questions.length > 1 ? "sendAll" : "send"),
+    );
+    row.prepend(progress);
+
+    const validate = () => {
+      const missing = required.filter(({ answer }) => !answer());
+      for (const item of required) {
+        if (missing.includes(item)) item.group.setAttribute("aria-invalid", "true");
+        else item.group.removeAttribute("aria-invalid");
+      }
+      const message = missing.length
+        ? this.t("unanswered") + missing.map(({ question }) => inlinePlain(question.label ?? question.name)).join(", ")
+        : "";
+      if (error.textContent !== message) error.textContent = message;
+      return missing[0];
+    };
+    const update = () => {
+      status.textContent = "";
+      const count = this.t(required.length ? "requiredProgress" : "formProgress", {
+        done: tracked.filter(({ answer }) => answer()).length,
+        total: tracked.length,
+      });
+      if (progress.textContent !== count) progress.textContent = count;
+      if (error.textContent) validate();
+    };
+    update();
 
     const send = () => {
-      const missing = data.questions.flatMap((question, index) =>
-        question.required && answerOf(question, entries[index] as Entry) === "" ? [index] : [],
-      );
-      groups.forEach((group, index) => {
-        if (missing.includes(index)) group.setAttribute("aria-invalid", "true");
-        else group.removeAttribute("aria-invalid");
-      });
-      if (missing.length > 0) {
-        status.textContent = "";
-        error.textContent =
-          this.t("unanswered") +
-          missing
-            .map((index) =>
-              inlinePlain(
-                (data.questions[index] as QuestionData).label ?? (data.questions[index] as QuestionData).name,
-              ),
-            )
-            .join(", ");
-        groups[missing[0] as number]?.querySelector<HTMLElement>("input, textarea")?.focus();
+      status.textContent = "";
+      const missing = validate();
+      if (missing) {
+        missing.group.querySelector<HTMLElement>(missing.entry.otherOn ? ".other" : "input, textarea")?.focus();
         return;
       }
-      error.textContent = "";
-      const fields: [string, string][] = data.questions.map((question, index) => [
+      const fields: [string, string][] = questions.map(({ question, answer }) => [
         question.name,
-        answerOf(question, entries[index] as Entry) || NO_ANSWER,
+        answer() || NO_ANSWER,
       ]);
       fields.push(...noteField(this.#note));
       if (data.title) fields.unshift(["form", inlinePlain(data.title)]);
@@ -91,17 +102,30 @@ export class PbsForm extends PbsElement<FormData> {
       });
       if (delivered) status.textContent = this.t("sent");
     };
-    return sendingForm(
+    const form = sendingForm(
       send,
-      { part: "form", class: "panel form-panel", ...(data.title ? { "aria-label": inlinePlain(data.title) } : {}) },
+      {
+        part: "form",
+        class: "panel form-panel questionnaire",
+        ...(data.title ? { "aria-label": inlinePlain(data.title) } : {}),
+      },
       title,
-      questions,
-      noteBox(this.t("otherComments"), this.#note, (text) => {
+      questions.map(({ group }) => group),
+      noteBox(`${this.t("otherComments")} · ${this.t("optional")}`, this.#note, (text) => {
         this.#note = text;
       }),
       error,
       row,
     );
+    // Read the draft after each control's own listener, not on a radio's earlier input or a textarea's later blur.
+    form.addEventListener("change", ({ target }) => {
+      if (target instanceof HTMLInputElement && target.type !== "text") update();
+    });
+    form.addEventListener("input", ({ target }) => {
+      if (target instanceof HTMLTextAreaElement || (target instanceof HTMLInputElement && target.type === "text"))
+        update();
+    });
+    return form;
   }
 
   /** One question: a fieldset with its label, hint, and either choices (with a box for the user's own answer) or a text area. */
@@ -109,15 +133,16 @@ export class PbsForm extends PbsElement<FormData> {
     const labelId = uid("pbs-label");
     const hintId = uid("pbs-hint");
     const name = uid("pbs-q");
+    const requirement = !question.required ? "optional" : question.type === "multi" ? "atLeastOne" : "required";
     const legend = h(
       "legend",
       { part: "label", class: "label", id: labelId },
-      inlineNodes(question.label ?? question.name),
-      question.required && [
-        " ",
-        h("span", { class: "req", "aria-hidden": "true" }, "*"),
-        h("span", { class: "sr" }, ` (${this.t("required")})`),
-      ],
+      h(
+        "span",
+        { class: "prompt" },
+        h("span", null, inlineNodes(question.label ?? question.name)),
+        h("span", { part: "requirement", class: "requirement" }, `${this.t(question.type)} · ${this.t(requirement)}`),
+      ),
     );
     const hint = question.hint && h("p", { part: "hint", class: "hint", id: hintId }, inlineNodes(question.hint));
     const body: Child[] = [];
@@ -125,6 +150,7 @@ export class PbsForm extends PbsElement<FormData> {
     if (question.type === "text") {
       const box = h("textarea", {
         part: "textarea",
+        required: question.required,
         "aria-labelledby": labelId,
         "aria-describedby": hint ? hintId : null,
         value: entry.text,
@@ -138,6 +164,7 @@ export class PbsForm extends PbsElement<FormData> {
       const rows: HTMLElement[] = question.choices.map((choice) => {
         const control = h("input", {
           type: kind,
+          required: question.required && question.type === "single",
           name,
           value: choice.value,
           checked: entry.picks.includes(choice.value),
@@ -170,8 +197,8 @@ export class PbsForm extends PbsElement<FormData> {
         );
       });
       const label = otherLabel(question, this.t("other"));
-      if (label !== undefined) rows.push(this.otherRow(question, entry, kind, name, label, rows));
-      body.push(h("div", { part: "choices", class: "choices" }, rows));
+      const other = label !== undefined && this.otherRow(question, entry, kind, name, label, rows);
+      body.push(h("div", { part: "choices", class: "choices" }, h("div", { class: "cards" }, rows), other));
     }
     return h(
       "fieldset",
@@ -191,7 +218,14 @@ export class PbsForm extends PbsElement<FormData> {
     label: string,
     siblings: HTMLElement[],
   ): HTMLElement {
-    const control = h("input", { type: kind, name, class: "other-pick", "aria-label": label, checked: entry.otherOn });
+    const control = h("input", {
+      type: kind,
+      name,
+      class: "other-pick",
+      "aria-label": label,
+      checked: entry.otherOn,
+      required: question.required && kind === "radio",
+    });
     const box = h("input", {
       type: "text",
       part: "other",
@@ -218,7 +252,12 @@ export class PbsForm extends PbsElement<FormData> {
         }
       }
     });
-    return h("div", { part: "choice", class: "check" }, control, h("span", { class: "text" }, box));
+    return h(
+      "div",
+      { part: "choice", class: "check custom" },
+      h("label", null, control, h("span", { class: "sr" }, label)),
+      box,
+    );
   }
 
   /** The locked view: each question with the value that was sent. */

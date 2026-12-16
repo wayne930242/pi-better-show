@@ -43,8 +43,8 @@ User submitted a form in the HTML review pane:
 | Kind | Shows | You answer by |
 |---|---|---|
 | `alert`, `cards`, `stats` | callouts and tiles with a tone | |
-| `options` | choices with pros and cons | picking one |
-| `form` | single, multi, and text questions | Send |
+| `options` | choices with pros and cons | Choose and send immediately |
+| `form` | single, multi, and text questions | Revise, then send all answers |
 | `review` | designs or prototypes to compare | commenting, picking |
 | `checklist`, `suggest` | items to tick, quick-reply chips | Send, clicking |
 | `table`, `steps`, `tree`, `mindmap` | sortable rows, a timeline, a directory tree, an outline | |

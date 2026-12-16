@@ -8,20 +8,28 @@ When an agent needs inputs that recompute, tabs, or a layout of its own, it writ
 
 ## An HTML page
 
-A form whose action is `cgi-bin:pi-answer` sends its fields to the agent when submitted.
-A script can do the same with `piBetterShow.send`.
+For a decision with several questions, use one Markdown `form` and put the trade-offs in each choice's `note`.
+An `options` block would send the choice separately.
+For a dropdown or a slider, open the [dataset example](https://github.com/wayne930242/pi-better-show/blob/main/examples/dataset.html) in page view instead.
+
+A form whose action is `cgi-bin:pi-answer` sends the current values of its named fields to the agent on submit.
+The script updates the displayed percentage only; the slider supplies the value.
+If a script sends the answer with `piBetterShow.send`, use it instead of the form action so one click sends one answer.
 
 ```html
 <form action="cgi-bin:pi-answer">
-  <label>Name <input name="name" value="Ada"></label>
-  <label>Colour
-    <select name="colour"><option>red</option><option>blue</option></select>
+  <label>Dataset
+    <select name="dataset"><option>Orders</option><option>Returns</option></select>
   </label>
+  <label for="ratio">Sample (%)</label>
+  <input type="range" id="ratio" name="percent" min="10" step="10" max="100" value="40">
+  <output for="ratio" id="percent">40%</output>
   <button type="submit">Send to the agent</button>
 </form>
 <script>
-  document.querySelector("button").addEventListener("click", () => {
-    window.piBetterShow.send({ source: "script", clicked: "yes" });
+  const ratio = document.getElementById("ratio");
+  ratio.addEventListener("input", () => {
+    document.getElementById("percent").value = ratio.value + "%";
   });
 </script>
 ```
@@ -29,10 +37,10 @@ A script can do the same with `piBetterShow.send`.
 The agent receives the answer under the page's name, so it knows a page it wrote sent it:
 
 ```text
-Agent page notes.html sent:
+Agent page dataset.html sent:
 User submitted a form in the HTML review pane:
-- name: Ada
-- colour: red
+- dataset: Orders
+- percent: 40
 ```
 
 <details>

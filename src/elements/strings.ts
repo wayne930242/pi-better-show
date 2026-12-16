@@ -4,6 +4,15 @@ export type Locale = "en" | "zh-Hant";
 
 export interface Strings {
   send: string;
+  sendAll: string;
+  pickAndSend: string;
+  single: string;
+  multi: string;
+  text: string;
+  optional: string;
+  atLeastOne: string;
+  formProgress: string;
+  requiredProgress: string;
   sent: string;
   submitted: string;
   pick: string;
@@ -77,6 +86,15 @@ export interface Strings {
 export const STRINGS: Record<Locale, Strings> = {
   en: {
     send: "Send",
+    sendAll: "Send all answers",
+    pickAndSend: "Choose and send",
+    single: "Single choice",
+    multi: "Multiple choice",
+    text: "Text",
+    optional: "optional",
+    atLeastOne: "at least one",
+    formProgress: "{done} of {total} answered",
+    requiredProgress: "Required: {done} of {total} answered",
     sent: "Sent.",
     submitted: "Sent",
     pick: "Pick this",
@@ -144,6 +162,15 @@ export const STRINGS: Record<Locale, Strings> = {
   },
   "zh-Hant": {
     send: "送出",
+    sendAll: "送出全部答案",
+    pickAndSend: "選擇並送出",
+    single: "單選",
+    multi: "可複選",
+    text: "文字",
+    optional: "選填",
+    atLeastOne: "至少一項",
+    formProgress: "已填 {done} / {total} 題",
+    requiredProgress: "必填題已填 {done} / {total}",
     sent: "已送出。",
     submitted: "已送出",
     pick: "選這個",

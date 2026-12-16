@@ -8,20 +8,28 @@ agent 需要會重新計算的輸入、分頁或自己的版面時，會寫一�
 
 ## HTML 頁面
 
-action 是 `cgi-bin:pi-answer` 的表單，在送出時把欄位送給 agent。
-腳本可以用 `piBetterShow.send` 做同樣的事。
+同一個決定要回答好幾題時，把問題放在同一份 Markdown `form`，用各選項的 `note` 說明利弊。
+如果改用 `options`，選項就會單獨送出。
+需要下拉選單或滑桿時，可以用頁面檢視開啟 HTML [資料集範例](https://github.com/wayne930242/pi-better-show/blob/main/examples/dataset.html)。
+
+表單的 action 設為 `cgi-bin:pi-answer`，送出時就會把有名稱的欄位當下的值傳給 agent。
+腳本只更新畫面上的百分比，實際送出的值來自滑桿。
+若改用 `piBetterShow.send` 送出，就移除表單的 action，以免按一次送出兩份答案。
 
 ```html
 <form action="cgi-bin:pi-answer">
-  <label>Name <input name="name" value="Ada"></label>
-  <label>Colour
-    <select name="colour"><option>red</option><option>blue</option></select>
+  <label>Dataset
+    <select name="dataset"><option>Orders</option><option>Returns</option></select>
   </label>
+  <label for="ratio">Sample (%)</label>
+  <input type="range" id="ratio" name="percent" min="10" step="10" max="100" value="40">
+  <output for="ratio" id="percent">40%</output>
   <button type="submit">Send to the agent</button>
 </form>
 <script>
-  document.querySelector("button").addEventListener("click", () => {
-    window.piBetterShow.send({ source: "script", clicked: "yes" });
+  const ratio = document.getElementById("ratio");
+  ratio.addEventListener("input", () => {
+    document.getElementById("percent").value = ratio.value + "%";
   });
 </script>
 ```
@@ -29,10 +37,10 @@ action 是 `cgi-bin:pi-answer` 的表單，在送出時把欄位送給 agent。
 agent 會在頁面的名稱底下收到答案，所以它知道這是它自己寫的頁面送的：
 
 ```text
-Agent page notes.html sent:
+Agent page dataset.html sent:
 User submitted a form in the HTML review pane:
-- name: Ada
-- colour: red
+- dataset: Orders
+- percent: 40
 ```
 
 <details>

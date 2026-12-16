@@ -44,6 +44,10 @@ describe("the show_doc tool", () => {
     for (const kind of BLOCK_KINDS) expect(doc).toContain(kind === "alert" ? "[!NOTE]" : `\`${kind}\``);
     expect(doc).toContain("`PbsBlock`");
     expect(doc).toContain("`.tsx`");
+    for (const guidance of [doc, DESCRIPTION]) {
+      expect(guidance).toMatch(/options`? sends immediately/);
+      expect(guidance).toContain("same decision");
+    }
   });
 
   test("returns at once with what it opened, and sends the agent nothing", async () => {

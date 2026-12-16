@@ -5,7 +5,7 @@ description: 要一個頁面、點一點回答，並在 page 與 edit 兩種檢�
 
 1. **請 agent 給你看點東西。** 「把兩個快取方案攤開，讓我挑一個」就夠了。agent 會寫一個帶區塊的 Markdown 檔並呼叫 `show_doc`；呼叫會立刻回傳，所以 agent 不會等你。
 2. **讀頁面。** `view: "page"` 在預設瀏覽器開啟它：文章、一個 alert、並排的選項、一份表單。
-3. **點一點回答。** 挑選項、填表單、按 Send。選取一段文字就能留言，意見面板會連同整體意見一起收集你的留言。
+3. **先看按鈕再作答。** 在 `options` 按「選擇並送出」，就會立刻送出該選項。在 `form` 裡可以隨時改選，最後再一起送出。
 4. **agent 把你的答案當成訊息讀。** 它會 steer 進進行中的一輪，agent 閒置時則開始新的一輪。
 
 ![決策頁：一個 alert、兩個選項與一份表單](/pi-better-show/images/decide.png)
@@ -18,6 +18,14 @@ User submitted a form in the HTML review pane:
 - extras: WAL mode, Nightly backup
 - note: The API runs on two hosts next month.
 ```
+
+## 試填表單
+
+用 `show_doc` 的頁面檢視開啟[報表範例](https://github.com/wayne930242/pi-better-show/blob/main/examples/report.md)。
+先選多久收到一次報表，再勾選要看的內容，可以選好幾項。
+標示「建議」的選項需要自己點選才算作答。
+進度顯示已填幾題必填題，同一題勾選好幾項也只算一題。
+按「送出全部答案」，兩題的答案和其他意見就會一起送出。
 
 ## Page 或 edit
 

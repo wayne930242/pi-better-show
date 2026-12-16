@@ -58,6 +58,7 @@ export class PbsOptions extends PbsElement<OptionsData> {
         data.options.map((option, index) => {
           const chosen = selected === index;
           const name = optionName(option, index);
+          const action = this.t(chosen ? "picked" : "pickAndSend");
           const button = h(
             "button",
             {
@@ -65,9 +66,9 @@ export class PbsOptions extends PbsElement<OptionsData> {
               part: "pick",
               class: "btn",
               "aria-disabled": locked ? "true" : null,
-              "aria-label": `${this.t("pick")}: ${name}`,
+              "aria-label": `${action}: ${name}`,
             },
-            chosen ? `✓ ${this.t("picked")}` : this.t("pick"),
+            chosen ? `✓ ${action}` : action,
           );
           button.addEventListener("click", () => pick(index));
           return h(
