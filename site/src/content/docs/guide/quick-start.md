@@ -4,18 +4,19 @@ description: Ask for a page, answer it by clicking, and choose between the page 
 ---
 
 1. **Ask the agent to show you something.** "Lay out the two cache options and let me pick" is enough. The agent writes a Markdown file with blocks and calls `show_doc`; the call returns at once, so the agent is not waiting on you.
-2. **Read the page.** `view: "page"` opens it in your default browser: prose, an alert, options side by side, a form.
-3. **Check the button before you answer.** In `options`, **Choose and send** sends that choice immediately. In a `form`, you can change your choices until you submit them together.
+2. **Read the page.** `view: "page"` opens it in your default browser. Select a passage to comment on it, and the feedback panel collects your comments with an overall note.
+3. **Check the button before you answer.** In the `form` below, you can change your choices until you submit them together. In a standalone `options` block, **Choose and send** sends that choice immediately.
 4. **The agent reads your answer as a message.** It steers into a running turn, or starts a turn when the agent is idle.
 
-![A decision page: an alert, two options, and a form](/pi-better-show/images/decide.png)
+![One form for the cache store, expiration time, and extras](/pi-better-show/images/decide.png)
 
-When you press **Send** on the form above, the agent receives:
+When you press **Send all answers** on the form above, the agent receives:
 
 ```text
 User submitted a form in the HTML review pane:
+- store: Postgres
 - ttl: week
-- extras: WAL mode, Nightly backup
+- extras: Nightly backup, Metrics
 - note: The API runs on two hosts next month.
 ```
 

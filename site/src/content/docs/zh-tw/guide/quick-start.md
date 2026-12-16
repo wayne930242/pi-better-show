@@ -4,18 +4,19 @@ description: 要一個頁面、點一點回答，並在 page 與 edit 兩種檢�
 ---
 
 1. **請 agent 給你看點東西。** 「把兩個快取方案攤開，讓我挑一個」就夠了。agent 會寫一個帶區塊的 Markdown 檔並呼叫 `show_doc`；呼叫會立刻回傳，所以 agent 不會等你。
-2. **讀頁面。** `view: "page"` 在預設瀏覽器開啟它：文章、一個 alert、並排的選項、一份表單。
-3. **先看按鈕再作答。** 在 `options` 按「選擇並送出」，就會立刻送出該選項。在 `form` 裡可以隨時改選，最後再一起送出。
+2. **讀頁面。** `view: "page"` 會在預設瀏覽器開啟頁面。選取一段文字就能留言，意見面板會連同整體意見一起收集你的留言。
+3. **先看按鈕再作答。** 在下圖的 `form` 裡可以隨時改選，最後再一起送出。在獨立的 `options` 區塊按「選擇並送出」，就會立刻送出該選項。
 4. **agent 把你的答案當成訊息讀。** 它會 steer 進進行中的一輪，agent 閒置時則開始新的一輪。
 
-![決策頁：一個 alert、兩個選項與一份表單](/pi-better-show/images/decide.png)
+![在同一份表單選擇快取的儲存方式、保留時間和額外功能](/pi-better-show/images/decide.png)
 
-你在上面的表單按下 **Send**，agent 收到：
+你在上面的表單按下 **Send all answers**，agent 收到：
 
 ```text
 User submitted a form in the HTML review pane:
+- store: Postgres
 - ttl: week
-- extras: WAL mode, Nightly backup
+- extras: Nightly backup, Metrics
 - note: The API runs on two hosts next month.
 ```
 

@@ -18,6 +18,8 @@ Every kind of block, as an agent would write it, shown by `show_doc`. Select any
 - {title: Neutral, body: "No tone, plain card"}
 ```
 
+Choose a cache store to send that decision immediately.
+
 ```options
 - title: SQLite
   recommended: true
@@ -31,22 +33,22 @@ Every kind of block, as an agent would write it, shown by `show_doc`. Select any
 ```
 
 ```form
-title: Decide the store
+title: Subscribe to the project report
 questions:
-  - name: store
-    label: Which store?
+  - name: frequency
+    label: How often should the report arrive?
     required: true
-    hint: Pick one
     choices:
-      - SQLite
-      - {value: pg, label: Postgres, note: heavier, recommended: true}
-  - name: extras
-    label: Extras
+      - {value: daily, label: Daily, note: See changes the same day.}
+      - {value: weekly, label: Weekly, note: Review last week every Monday., recommended: true}
+  - name: sections
+    label: Which sections should it include?
     type: multi
-    other: Anything else
-    choices: [TTL, WAL, Backups]
-  - name: why
-    label: Why that one?
+    required: true
+    other: Another section
+    choices: [Progress, Overdue tasks, Hours logged]
+  - name: recipients
+    label: Who else should get a copy?
 ```
 
 ```review
