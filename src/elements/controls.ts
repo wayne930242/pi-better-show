@@ -107,15 +107,31 @@ export function noteBox(label: string, value: string, onInput: (text: string) =>
 /** The reserved field for a note, or nothing when blank. */
 export const noteField = (text: string): [string, string][] => (text.trim() ? [[NOTE_FIELD, text.trim()]] : []);
 
-/** A form wrapper that submits through `onSend`, from the button, Enter in a one-line box, or Ctrl/Cmd+Enter anywhere inside. */
-export function sendingForm(onSend: () => void, props: Record<string, string>, ...children: Child[]): HTMLFormElement {
+/** A draft has no default submit button: Enter on an input would otherwise click it implicitly. */
+interface ExplicitSend {
+  button: HTMLButtonElement;
+  send: () => void;
+}
+
+export function sendingForm(
+  action: (() => void) | ExplicitSend,
+  props: Record<string, string>,
+  ...children: Child[]
+): HTMLFormElement {
   const form = h("form", { novalidate: true, ...props }, ...children);
+  const onSend = typeof action === "function" ? action : action.send;
+  if (typeof action !== "function") {
+    action.button.type = "button";
+    action.button.addEventListener("click", onSend);
+  }
   form.addEventListener("submit", (event) => {
+    // With just one text input the browser can still submit the form without a button.
     event.preventDefault();
-    onSend();
+    if (typeof action === "function") onSend();
   });
   form.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.isComposing) {
+    if (event.isComposing || event.keyCode === 229) return;
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();
       onSend();
     }

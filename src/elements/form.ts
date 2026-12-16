@@ -54,7 +54,7 @@ export class PbsForm extends PbsElement<FormData> {
     const tracked = required.length ? required : questions;
     const error = h("p", { part: "error", class: "error", role: "alert" });
     const progress = h("span", { part: "progress", class: "status progress", "aria-live": "polite" });
-    const { row, status } = submitRow(
+    const { row, button, status } = submitRow(
       data.submit ? inlinePlain(data.submit) : this.t(questions.length > 1 ? "sendAll" : "send"),
     );
     row.prepend(progress);
@@ -103,7 +103,7 @@ export class PbsForm extends PbsElement<FormData> {
       if (delivered) status.textContent = this.t("sent");
     };
     const form = sendingForm(
-      send,
+      { button, send },
       {
         part: "form",
         class: "panel form-panel questionnaire",

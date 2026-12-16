@@ -268,12 +268,61 @@ describe("pbs-form", () => {
     expect(got.details.length).toBe(1);
   });
 
+  test.each(["radio", "checkbox", "text"])("Enter in a focused %s keeps the draft editable", (kind) => {
+    const el = mount("pbs-form", form);
+    check(radios(el)[0] as HTMLInputElement);
+    const input = one<HTMLInputElement>(el, `input[type="${kind}"]`);
+    if (kind === "text") type(input, "Redis");
+    input.focus();
+    const got = answers();
+    try {
+      // happy-dom does not run Enter's default action: activate the default button, or submit without one.
+      if (!key(input, "Enter").defaultPrevented) {
+        const button = root(el).querySelector<HTMLButtonElement>('button[type="submit"]');
+        if (button) button.click();
+        else input.form?.requestSubmit();
+      }
+      expect(got.details).toEqual([]);
+      expect(root(el).activeElement).toBe(input);
+      expect(key(input, " ").defaultPrevented).toBe(false);
+      key(input, "Enter", { ctrlKey: true });
+      key(input, "Enter", { metaKey: true });
+      const send = one(el, '[part="submit"]');
+      expect(key(send, "Enter").defaultPrevented).toBe(false);
+      send.click();
+      const value = kind === "text" ? "Redis" : "sqlite";
+      expect(got.details.map((answer) => answer.fields[1]?.[1])).toEqual([value, value, value]);
+    } finally {
+      got.stop();
+    }
+  });
+
+  test("IME confirmation in Other neither hijacks composition nor sends the form", () => {
+    const el = mount("pbs-form", { ...form, questions: form.questions.slice(0, 1) });
+    const input = one<HTMLInputElement>(el, '[part="other"]');
+    input.focus();
+    type(input, "資料庫");
+    const got = answers();
+    try {
+      expect(key(input, "Enter", { isComposing: true }).defaultPrevented).toBe(false);
+      expect(key(input, "Enter", { isComposing: true, ctrlKey: true }).defaultPrevented).toBe(false);
+      expect(key(input, "Enter", { keyCode: 229, metaKey: true }).defaultPrevented).toBe(false);
+      input.form?.requestSubmit();
+      expect(got.details).toEqual([]);
+      click(one(el, '[part="submit"]'));
+      expect(got.details[0]?.fields[1]).toEqual(["store", "資料庫"]);
+    } finally {
+      got.stop();
+    }
+  });
+
   test("Ctrl+Enter in a text box submits; a plain Enter does not", () => {
     const got = answers();
     const el = mount("pbs-form", { ...form, questions: [form.questions[2] as FormData["questions"][number]] });
     const area = one<HTMLTextAreaElement>(el, "textarea");
     type(area, "hi");
-    key(area, "Enter");
+    expect(key(area, "Enter").defaultPrevented).toBe(false);
+    expect(key(one(el, '[part="note"]'), "Enter").defaultPrevented).toBe(false);
     expect(got.details).toEqual([]);
     key(area, "Enter", { ctrlKey: true });
     key(area, "Enter", { metaKey: true });

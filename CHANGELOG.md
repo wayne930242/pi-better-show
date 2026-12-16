@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Pressing Enter on a `form` choice or in its Other field keeps the draft open. Use the send button or Ctrl/Cmd+Enter to submit.
+
 - `form` now shows selectable cards, question types, requirements and progress before one final submission. Standalone `options` buttons say “Choose and send” because they send immediately.
 
 ## 0.10.6 - 2026-12-13
