@@ -1,4 +1,4 @@
-# pi-better-show 參考 <!-- source: docs/reference.md @ cb9d82f -->
+# pi-better-show 參考 <!-- source: docs/reference.md @ 5b3ce25 -->
 
 [README](../README.zh-TW.md) 背後的完整契約：每一種區塊、core、server、元素與 React 的 API，以及 `show_doc` extension 的細節。請找到需要的那一節，其餘可以略過。
 
@@ -121,7 +121,7 @@ User picked "SQLite".
 
 - `title` 與 `body` 吃行內 Markdown；`recommended` 是 `true`（徽章寫「Recommended」）或你自己的標籤；`pros` 與 `cons` 是字串清單。
 - 答案以選項的純文字標題稱呼它，沒有標題就用編號（第一個是 1）。
-- 挑選會立刻送出，所以沒有 Send 按鈕。選項上方的「Other comments」欄位在挑選時一併讀取（見 [Other comments](#other-comments)）。
+- 挑選會立刻送出，所以沒有 Send 按鈕。選項上方的「Other comments」欄位在挑選時一併讀取（見 [Other comments](#other-comments)）。如果一個都不想選，按欄位旁的按鈕就能只送出意見；agent 會讀到 `User picked none of the options.` 和意見內容。
 
 </details>
 
@@ -166,9 +166,9 @@ User submitted a form in the HTML review pane:
 - 問題有 `name`（答案裡的鍵；預設為 label）、`label`、選填的 `hint` 與 `required`。它的 `type` 是 `single`（有 `choices` 時的預設）、`multi` 或 `text`（沒有 `choices` 時的預設）。
 - `choices` 的一項是字串，或 `{value, label, note, recommended}`。
 - `other` 加一個讓使用者自己作答的欄位：可以是欄位的標籤，或用 `false` 移除。選擇題預設以這樣的欄位結尾，除非寫 `other: false`。
-- 每題都會標示題型與是否必填。必填的複選題 `multi` 至少要選一項。
-- 進度顯示已回答幾題必填題；如果全部選填，就計算所有已回答的題目。空白文字和其他意見不算作答。
-- 必填題漏答時，表單會停止送出，並把焦點移到第一題漏答的必填題。留空的選填題會以 `(no answer)` 送出。
+- 每題都會標示題型，以及是希望回答（`required: true`）還是選填。
+- 進度顯示已回答幾題；還有題目沒填時，會提醒留白也能送出。空白文字和其他意見不算作答。
+- 不必先挑選就能送出。留空的題目不論有沒有設 `required`，都會以 `(no answer)` 送出。
 - 在宿主設定 `answered` 之前，讀者仍可修改答案。
 
 </details>
@@ -205,7 +205,7 @@ No feedback on: B (light header)
 - `image` 是相對於 Markdown 檔的路徑（一個項目也可以只寫這個路徑）；`page` 是 HTML 原型的路徑，在高 `height` 像素的沙箱 frame 中顯示。兩者都不能離開頁面所在的目錄。
 - 項目依序叫 A、B、C...，除非 `name` 另有指定；答案寫成 `name (label)`。
 - `pick: true` 讓每個項目有一個單選鈕（填字串則設定它的標籤）；`columns` 是 1 到 6。
-- 設 `pickMode: grouped`，並在每個項目填上 `group`，例如 `{name: Flat, group: Card}` 和 `{name: Spin, group: Working}`。各組依首次出現的順序分區顯示；每組都選好一項才能送出，訊息裡會列出組名和所選項目。
+- 設 `pickMode: grouped`，並在每個項目填上 `group`，例如 `{name: Flat, group: Card}` 和 `{name: Spin, group: Working}`。各組依首次出現的順序分區顯示。訊息會列出每組的組名和所選項目，沒選的組則寫 `(no answer)`。
 - 設 `pickMode: multi` 可改用核取方塊，勾選數目不限，也可以全部不勾就送出。兩種模式都不必填 `pick`；想自訂按鈕文字，再把標籤填進 `pick`。單獨寫 `pick: multi` 仍是單選，標籤為「multi」。
 - 留言欄留白代表沒有意見，所以每個欄位都留白的 review 仍然是一份答案。
 - 放大圖片後，可以直接留言或選取該項目。燈箱和頁面的選取狀態會同步；分組單選時，燈箱也會顯示組名。
@@ -415,7 +415,7 @@ pi-better-show/
 
 ### Other comments
 
-每個可送出的元素（`pbs-form`、`pbs-review`、`pbs-checklist`、`pbs-options`）在送出鈕上方都有一個固定的「Other comments」欄位（`pbs-options` 則在選項上方；欄位在挑選選項時一併讀取）。去除前後空白的文字會放進同一份答案的保留欄位 `pi-note`（`NOTE_FIELD`），只出現一次，欄位留白就什麼都不送；agent 讀到的是最後一行 `Other comments: …`。
+每個可送出的元素（`pbs-form`、`pbs-review`、`pbs-checklist`、`pbs-options`）在送出鈕上方都有一個固定的「Other comments」欄位（`pbs-options` 則在選項上方；欄位在挑選選項時一併讀取，也可以用旁邊的按鈕單獨送出）。去除前後空白的文字會放進同一份答案的保留欄位 `pi-note`（`NOTE_FIELD`），只出現一次，欄位留白就什麼都不送；agent 讀到的是最後一行 `Other comments: …`。
 
 <details>
 <summary>給宿主</summary>
@@ -426,7 +426,7 @@ pi-better-show/
 
 ### Several values
 
-收集多個值的區塊（含 `multi` 問題的 `form`、`checklist`、`review`）在勾選、挑選或輸入時不會送出任何東西：選擇在使用者按下 Send 之前都可以更改，必填的 `multi` 問題一個都沒選，會在該題被拒絕。只有 `options` 與 `suggest` 在點擊時就送出。
+收集多個值的區塊（含 `multi` 問題的 `form`、`checklist`、`review`）在勾選、挑選或輸入時不會送出任何東西：選擇在使用者按下 Send 之前都可以更改，什麼都沒選也能送出。只有 `options` 與 `suggest` 在點擊時就送出。
 
 ## Core API
 
@@ -536,7 +536,7 @@ validateAnswer(block: BlockSegment, answer: Answer): { ok: true } | { ok: false;
 <details>
 <summary>接受什麼</summary>
 
-`validateAnswer` 是給從不受信任的用戶端收到 `Answer` 的宿主用的。答案的 `kind` 符合區塊（`options` 收 `pick`，其他收自己的種類）、每個欄位都指名該區塊的問題、選項或項目，且最多 64 個欄位、每個最多 1,024 個字元時，它才接受。在表單中，同一個名稱的多個值，只有 `multi` 問題才接受（以重複的欄位，或表單元素送出的合併值）；`single` 或 `text` 問題、挑選與建議都只收一個。必填的問題必須有答案（空值或 `(no answer)` 不算答案）。沒有 `other` 欄位的 `form` 問題，值必須是它的選項之一。`checklist` 的欄位是項目名稱各出現一次、加上 `checked` 或 `unchecked`；`review` 只設 `pick` 時，最多接受一個 `picked` 欄位。`multi` 模式每個選項各用一個 `picked`，不能重複選同一項；`grouped` 模式每組必須恰有一個 `picked:<group>`，且選項須屬於該組。被拒絕時 `reason` 會說明原因，給宿主的錯誤回覆用。不接受答案的區塊（顯示用的種類）一律拒絕。
+`validateAnswer` 是給從不受信任的用戶端收到 `Answer` 的宿主用的。答案的 `kind` 符合區塊（`options` 收 `pick`，其他收自己的種類）、每個欄位都指名該區塊的問題、選項或項目，且最多 64 個欄位、每個最多 1,024 個字元時，它才接受。在表單中，同一個名稱的多個值，只有 `multi` 問題才接受（以重複的欄位，或表單元素送出的合併值）；`single` 或 `text` 問題、挑選與建議都只收一個。留空的問題或分組一律接受，不論有沒有設 `required`，也不論是缺少欄位還是寫著 `(no answer)`；`options` 的答案可以只有 `pi-note` 而沒有挑選。沒有 `other` 欄位的 `form` 問題，值必須是它的選項之一。`checklist` 的欄位是項目名稱各出現一次、加上 `checked` 或 `unchecked`；`review` 只設 `pick` 時，最多接受一個 `picked` 欄位。`multi` 模式每個選項各用一個 `picked`，不能重複選同一項；`grouped` 模式每組最多一個 `picked:<group>`，且選項須屬於該組。被拒絕時 `reason` 會說明原因，給宿主的錯誤回覆用。不接受答案的區塊（顯示用的種類）一律拒絕。
 
 </details>
 
@@ -611,7 +611,7 @@ el.answered = event.detail.fields;           // once delivered: locks the elemen
 
 ### 答案
 
-挑選（`pbs-options`）或 chip（`pbs-suggest`）會立刻送出，並在監聽者接下事件後鎖定自己；呼叫 `preventDefault()` 的監聽者會拒絕它，元素維持開啟。表單、review 或 checklist 送出後仍可編輯（狀態列寫「Sent.」），所以使用者可以再送一份修改過的答案；宿主用設定 `answered` 來鎖定它。表單的必填問題在送出前先檢查。在文字框按 Ctrl/Cmd+Enter 即可送出。
+挑選（`pbs-options`）或 chip（`pbs-suggest`）會立刻送出，並在監聽者接下事件後鎖定自己；呼叫 `preventDefault()` 的監聽者會拒絕它，元素維持開啟。表單、review 或 checklist 送出後仍可編輯（狀態列寫「Sent.」），所以使用者可以再送一份修改過的答案；宿主用設定 `answered` 來鎖定它。在文字框按 Ctrl/Cmd+Enter 即可送出。
 
 ### 設定
 
