@@ -121,7 +121,7 @@ User picked "SQLite".
 
 - `title` and `body` take inline Markdown; `recommended` is `true` (the badge reads "Recommended") or a label of your own; `pros` and `cons` are lists of strings.
 - The answer names the option by its plain title, else by its number (1 for the first).
-- A pick sends at once, so there is no Send button. The "Other comments" box above the options is read when the option is picked (see [Other comments](#other-comments)).
+- A pick sends at once, so there is no Send button. The "Other comments" box above the options is read when the option is picked (see [Other comments](#other-comments)). A reader who wants none of the options sends the comments alone with the button beside the box; the agent reads `User picked none of the options.` and the comments.
 
 </details>
 
@@ -166,9 +166,9 @@ User submitted a form in the HTML review pane:
 - A question has a `name` (the key in the answer; it defaults to the label), a `label`, an optional `hint`, and `required`. Its `type` is `single` (the default when it has `choices`), `multi`, or `text` (the default without `choices`).
 - A `choices` entry is a string, or `{value, label, note, recommended}`.
 - `other` adds a box for an answer of the reader's own: a label for the box, or `false` to remove it. A choice question ends with such a box unless `other: false`.
-- Each question shows its type and whether it is required. A required `multi` needs at least one answer.
-- Progress counts required questions answered, or all questions answered if every question is optional. Blank text and extra comments do not count.
-- A missing required answer blocks submission and moves focus to the first incomplete question. An unanswered optional question is sent as `(no answer)`.
+- Each question shows its type and whether its answer is requested (`required: true`) or optional.
+- Progress counts the questions answered and, until all are, says that blanks are fine. Blank text and extra comments do not count.
+- Nothing has to be picked before sending. A question left open, `required` or not, is sent as `(no answer)`.
 - The form stays editable until the host sets `answered`.
 
 </details>
@@ -205,7 +205,7 @@ No feedback on: B (light header)
 - `image` is a path relative to the Markdown file (an item may be just that path); `page` is the path of an HTML prototype, shown in a sandboxed frame of `height` pixels. Neither may leave the page's directory.
 - Items are named A, B, C... unless `name` says otherwise; the answer writes `name (label)`.
 - `pick: true` shows a radio per item (a string sets its label); `columns` is 1 to 6.
-- Set `pickMode: grouped` and give every item a `group`, for example `{name: Flat, group: Card}` and `{name: Spin, group: Working}`. Each group gets its own section, in order of first appearance. Send requires one pick in every group; the message names the group with its pick.
+- Set `pickMode: grouped` and give every item a `group`, for example `{name: Flat, group: Card}` and `{name: Spin, group: Working}`. Each group gets its own section, in order of first appearance. The message names each group with its pick, or with `(no answer)` for a group left open.
 - Set `pickMode: multi` for checkboxes. Readers can send any number of picks, including none. Either mode works without `pick`; add a string `pick` to label the controls. On its own, `pick: multi` is still a single-choice radio labelled “multi”.
 - A blank comment box means no feedback, so a review with every box blank is still an answer.
 - Enlarge a picture to comment on it or pick it. The lightbox and the page share the same selection; in a grouped review the lightbox also names the group.
@@ -415,7 +415,7 @@ A tree over the block's limits is refused (exit 1) with the node count; narrow i
 
 ### Other comments
 
-Every submittable element (`pbs-form`, `pbs-review`, `pbs-checklist`, `pbs-options`) shows a fixed "Other comments" box above its submit button (above the options in `pbs-options`; the box is read when the option is picked). Its trimmed text travels in the same answer as the reserved field `pi-note` (`NOTE_FIELD`), once, and a blank box sends nothing; the agent reads it as a last line, `Other comments: …`.
+Every submittable element (`pbs-form`, `pbs-review`, `pbs-checklist`, `pbs-options`) shows a fixed "Other comments" box above its submit button (above the options in `pbs-options`; the box is read when the option is picked, or sent alone with its own button). Its trimmed text travels in the same answer as the reserved field `pi-note` (`NOTE_FIELD`), once, and a blank box sends nothing; the agent reads it as a last line, `Other comments: …`.
 
 <details>
 <summary>For hosts</summary>
@@ -426,7 +426,7 @@ Every submittable element (`pbs-form`, `pbs-review`, `pbs-checklist`, `pbs-optio
 
 ### Several values
 
-A block that gathers several values (a `form` with a `multi` question, a `checklist`, a `review`) sends nothing on a tick, a pick, or typing: choices stay changeable until the reader presses Send, and a required `multi` question with none chosen is refused at that question. Only `options` and `suggest` send on the click.
+A block that gathers several values (a `form` with a `multi` question, a `checklist`, a `review`) sends nothing on a tick, a pick, or typing: choices stay changeable until the reader presses Send, and Send works with nothing chosen. Only `options` and `suggest` send on the click.
 
 ## Core API
 
@@ -536,7 +536,7 @@ validateAnswer(block: BlockSegment, answer: Answer): { ok: true } | { ok: false;
 <details>
 <summary>What is accepted</summary>
 
-`validateAnswer` is for a host that receives an `Answer` from an untrusted client. It accepts the answer when its `kind` fits the block (`options` takes `pick`, the others their own kind), every field names a question, choice, or item of that block, and there are at most 64 fields of at most 1,024 characters each. In a form, several values for one name are accepted only for a `multi` question (as repeated fields, or the joined value the form element sends); a `single` or `text` question, a pick, and a suggestion take one. A required question must be answered (an empty value or `(no answer)` is not an answer). On a `form` question without an `other` box, a value must be one of its choices. A `checklist` field is an item name once with `checked` or `unchecked`; a `review` with `pick` alone accepts at most one `picked` field. A `multi` review accepts one `picked` per distinct selection; a `grouped` review requires exactly one `picked:<group>` per group, naming an item in that group. On refusal `reason` says why, for the host's error reply. Blocks that take no answer (display kinds) are refused.
+`validateAnswer` is for a host that receives an `Answer` from an untrusted client. It accepts the answer when its `kind` fits the block (`options` takes `pick`, the others their own kind), every field names a question, choice, or item of that block, and there are at most 64 fields of at most 1,024 characters each. In a form, several values for one name are accepted only for a `multi` question (as repeated fields, or the joined value the form element sends); a `single` or `text` question, a pick, and a suggestion take one. A question or pick group left open is accepted, `required` or not, whether its field is missing or reads `(no answer)`; an `options` answer may carry a `pi-note` without a pick. On a `form` question without an `other` box, a value must be one of its choices. A `checklist` field is an item name once with `checked` or `unchecked`; a `review` with `pick` alone accepts at most one `picked` field. A `multi` review accepts one `picked` per distinct selection; a `grouped` review accepts at most one `picked:<group>` per group, naming an item in that group. On refusal `reason` says why, for the host's error reply. Blocks that take no answer (display kinds) are refused.
 
 </details>
 
@@ -611,7 +611,7 @@ Every element has these.
 
 ### Answers
 
-A pick (`pbs-options`) or a chip (`pbs-suggest`) sends at once and locks itself once a listener takes the event; a listener that calls `preventDefault()` refuses it and the element stays open. A form, review, or checklist stays editable after sending (the status line says "Sent."), so the user can send a changed answer; the host locks it by setting `answered`. A form's required questions are checked before sending. Ctrl/Cmd+Enter sends from a text box.
+A pick (`pbs-options`) or a chip (`pbs-suggest`) sends at once and locks itself once a listener takes the event; a listener that calls `preventDefault()` refuses it and the element stays open. A form, review, or checklist stays editable after sending (the status line says "Sent."), so the user can send a changed answer; the host locks it by setting `answered`. Ctrl/Cmd+Enter sends from a text box.
 
 ### Configure
 

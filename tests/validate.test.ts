@@ -61,7 +61,7 @@ describe("validateAnswer: form", () => {
       }).ok,
     ).toBe(true);
   });
-  test("refuses a wrong kind, an unknown question, an unknown choice, and a missing required question", () => {
+  test("refuses a wrong kind, an unknown question, and an unknown choice, but not a question left open", () => {
     expect(reason(form, { kind: "review", fields: [] })).toMatch(/kind/);
     expect(
       reason(form, {
@@ -73,8 +73,8 @@ describe("validateAnswer: form", () => {
       }),
     ).toMatch(/nope/);
     expect(reason(form, { kind: "form", fields: [["store", "mysql"]] })).toMatch(/mysql/);
-    expect(reason(form, { kind: "form", fields: [["extras", "ttl"]] })).toMatch(/store/);
-    expect(reason(form, { kind: "form", fields: [["store", "(no answer)"]] })).toMatch(/store/);
+    expect(reason(form, { kind: "form", fields: [["extras", "ttl"]] })).toBe("ok");
+    expect(reason(form, { kind: "form", fields: [["store", "(no answer)"]] })).toBe("ok");
   });
   test("several values only for a multi question", () => {
     expect(

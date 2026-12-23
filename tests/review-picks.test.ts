@@ -40,13 +40,17 @@ test("line-numbered schema problems identify the mode or the offending group", (
   ]);
 });
 
-test("grouped answers carry exactly one known pick in each group and encode without block context", () => {
+test("grouped answers carry at most one known pick in each group and encode without block context", () => {
   const a = answer(["picked:Card", "C"], ["picked:UI: state", "B"]);
   expect(validateAnswer(review(grouped), a)).toEqual({ ok: true });
   expect(encodeAnswer(a)).toContain("Picked (Card): C\nPicked (UI: state): B");
-  for (const bad of [
+  for (const open of [
     answer(),
     answer(["picked:Card", "A"]),
+    answer(["picked:Card", "A"], ["picked:UI: state", "(no answer)"]),
+  ])
+    expect(validateAnswer(review(grouped), open)).toEqual({ ok: true });
+  for (const bad of [
     answer(["picked", "B"]),
     answer(["picked:Card", "A"], ...a.fields),
     answer(["picked:Card", "B"], ["picked:UI: state", "C"]),

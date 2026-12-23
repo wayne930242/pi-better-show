@@ -61,6 +61,29 @@ describe("the other-comments box", () => {
     seen.stop();
   });
 
+  test("options: comments go out without a pick, once, and lock the block", () => {
+    const seen = answers();
+    const el = mount("pbs-options", options);
+    const send = one<HTMLButtonElement>(el, '[part="send-note"]');
+    expect(send.disabled).toBe(true);
+    type(one(el, NOTE), "  ");
+    expect(send.disabled).toBe(true);
+    type(one(el, NOTE), "neither; try Redis");
+    expect(send.disabled).toBe(false);
+    click(send);
+    click(one(el, '[part="pick"]'));
+    seen.stop();
+    expect(seen.details.map((answer) => answer.fields)).toEqual([[["pi-note", "neither; try Redis"]]]);
+    expect(encodeAnswer(seen.details[0] as never)).toBe(
+      "User picked none of the options.\n\nOther comments: neither; try Redis",
+    );
+    expect(one(el, '[part="sent-note"]').textContent).toContain("neither; try Redis");
+    expect(el.shadowRoot?.querySelector("[data-selected]")).toBeNull();
+    // The host could not deliver it: the block opens again with the words still there.
+    el.answered = undefined;
+    expect(one<HTMLTextAreaElement>(el, NOTE).value).toBe("neither; try Redis");
+  });
+
   test("a locked element shows the note that was sent", () => {
     const el = mount("pbs-review", review);
     el.answered = [

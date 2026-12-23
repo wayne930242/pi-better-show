@@ -21,16 +21,17 @@ Use a fenced code block with the kind as its first word. Except where noted, the
 | `stats` | List of `{label, value, delta, tone, note}` | Metric tiles |
 | `tree` | Indented text; see below | Expandable directory tree |
 
-`options` sends immediately. Reserve it for a standalone pick; never repeat the same decision in a `form`.
+`options` sends immediately; a reader who wants none of them can send comments alone. Reserve it for a standalone pick; never repeat the same decision in a `form`.
 For several questions or a choice after a comparison, put one `form` at the end so the reader can revise every answer before sending.
 Use `note` on each choice for trade-offs, or `cards` for a read-only comparison. A `recommended` badge does not select a choice.
 Use the question tool for one short standalone question.
 
 `form`: `type` is `single`, `multi` or `text`. Each choice is a label or `{value, label, note, recommended}`.
-Use `required: true` to require an answer (at least one selection for `multi`).
+Every form and review can be sent with nothing picked. `required: true` only marks a question whose answer you ask for; it never blocks Send.
+A question or pick group left open arrives as `(no answer)`. That is not approval: go on with the work that does not depend on it, and ask again only when you need the answer.
 Choice questions include a box for the user's own answer unless `other: false`; set `other` to a string to change its label.
 
-`review`: `image` is an image path and `page` an HTML prototype path. Items are named A, B, C… unless they set `name`. `pick: true` or a button label alone selects one favourite. `pickMode: grouped` selects one per group (set `group` on every item); `pickMode: multi` allows any number.
+`review`: `image` is an image path and `page` an HTML prototype path. Items are named A, B, C… unless they set `name`. `pick: true` or a button label alone selects one favourite. `pickMode: grouped` selects up to one per group (set `group` on every item); `pickMode: multi` allows any number.
 
 `tree`: The first line is the root; indent two spaces per level. End folder names with `/`; optionally add `{tags}` (`new`, `changed`, `removed`, `focus`, `risk`) and ` # note`, as in `  core/ {focus} # parser and text`. Use `… N more` for cut entries. `npx pbs-tree [dir]` or `bunx pbs-tree` prints the fence. Flags: `-L n`, `-d`, `-a`, `-I pattern`, `-P pattern`, `--dirsfirst`, `--filelimit n`, `--prune`, `--gitignore`, `--changed-since <rev>` (tags `new`/`changed`/`removed` from Git). Keep it under a few hundred nodes (`-L`, `-I`, `--gitignore`); add notes and tags by hand.
 

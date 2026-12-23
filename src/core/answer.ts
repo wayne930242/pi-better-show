@@ -49,7 +49,8 @@ function reviewText(fields: Fields, title: string | undefined): string {
 }
 
 function pickText(fields: Fields, title: string | undefined): string {
-  const picked = first(fields, "picked") ?? "";
+  const picked = first(fields, "picked");
+  if (picked === undefined) return `User picked none of the options${title ? ` for "${title}"` : ""}.`;
   return `User picked "${picked}"${title ? ` for "${title}"` : ""}.`;
 }
 

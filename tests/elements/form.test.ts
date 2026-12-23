@@ -58,12 +58,12 @@ const radios = (el: Element) => all<HTMLInputElement>(el, 'input[type="radio"]')
 const boxes = (el: Element) => all<HTMLInputElement>(el, 'input[type="checkbox"]');
 
 describe("pbs-form", () => {
-  test("renders title, labelled questions, a required mark, hints, choices, notes, and the other box", () => {
+  test("renders title, labelled questions, a requested mark, hints, choices, notes, and the other box", () => {
     const el = mount("pbs-form", form);
     expect(one(el, '[part="title"]').textContent).toBe("Decide");
     expect(all(el, '[part="question"]').length).toBe(3);
     expect(all(el, 'legend [part="requirement"]').map((label) => label.textContent)).toEqual([
-      "Single choice · required",
+      "Single choice · requested",
       "Multiple choice · optional",
       "Text · optional",
     ]);
@@ -86,12 +86,12 @@ describe("pbs-form", () => {
       { ...form, questions: form.questions.map((q) => ({ ...q, required: true })) },
       { lang: "zh-TW" },
     );
-    expect(text(el)).toContain("單選 · 必填");
-    expect(text(el)).toContain("可複選 · 至少一項");
-    expect(text(el)).toContain("文字 · 必填");
+    expect(text(el)).toContain("單選 · 希望回答");
+    expect(text(el)).toContain("可複選 · 希望回答");
+    expect(text(el)).toContain("文字 · 希望回答");
     expect(one(el, '[part="submit"]').textContent).toBe("送出全部答案");
     const progress = () => one(el, '[part="progress"]').textContent;
-    expect(progress()).toBe("必填題已填 0 / 3");
+    expect(progress()).toBe("已填 0 / 3 題，留白也能送出");
     expect(radios(el).some((input) => input.checked)).toBe(false);
     const got = answers();
     try {
@@ -99,17 +99,17 @@ describe("pbs-form", () => {
       expect(radios(el)[1]?.checked).toBe(true);
       one(el, 'label[part="choice"]').click();
       expect(radios(el).map((input) => input.checked)).toEqual([true, false, false]);
-      expect(progress()).toBe("必填題已填 1 / 3");
+      expect(progress()).toBe("已填 1 / 3 題，留白也能送出");
       check(boxes(el)[0] as HTMLInputElement);
       check(boxes(el)[1] as HTMLInputElement);
-      expect(progress()).toBe("必填題已填 2 / 3");
+      expect(progress()).toBe("已填 2 / 3 題，留白也能送出");
       type(one(el, "textarea"), "  ");
       type(one(el, '[part="note"]'), "why");
-      expect(progress()).toBe("必填題已填 2 / 3");
+      expect(progress()).toBe("已填 2 / 3 題，留白也能送出");
       type(one(el, "textarea"), "ok");
       el.density = "compact";
       el.scheme = "dark";
-      expect(progress()).toBe("必填題已填 3 / 3");
+      expect(progress()).toBe("已填 3 / 3 題");
       expect(got.details).toEqual([]);
       got.cancel = true;
       click(one(el, '[part="submit"]'));
@@ -132,27 +132,24 @@ describe("pbs-form", () => {
     }
   });
 
-  test("progress uses the same trimmed Other value as validation and clears stale errors on correction", () => {
-    const el = mount("pbs-form", form);
+  test("progress counts a trimmed Other value and says blanks are fine until every question is answered", () => {
+    const el = mount("pbs-form", { ...form, questions: form.questions.slice(0, 1) });
     const other = one<HTMLInputElement>(el, '[part="other"]');
+    const progress = () => one(el, '[part="progress"]').textContent;
     type(other, "  ");
-    click(one(el, '[part="submit"]'));
-    expect(root(el).activeElement === other).toBe(true);
-    expect(one(el, '[part="progress"]').textContent).toBe("Required: 0 of 1 answered");
+    expect(progress()).toBe("0 of 1 answered; blanks are fine");
     type(other, "custom");
-    expect(one(el, '[part="error"]').textContent).toBe("");
-    expect(one(el, '[part="question"]').hasAttribute("aria-invalid")).toBe(false);
-    expect(one(el, '[part="progress"]').textContent).toBe("Required: 1 of 1 answered");
+    expect(progress()).toBe("1 of 1 answered");
     type(other, "");
-    expect(one(el, '[part="progress"]').textContent).toBe("Required: 0 of 1 answered");
+    expect(progress()).toBe("0 of 1 answered; blanks are fine");
   });
 
-  test("an all-optional form counts answered questions and honours overrides", () => {
+  test("the form counts answered questions and honours overrides", () => {
     const el = mount("pbs-form", { ...form, questions: form.questions.slice(1), submit: "Go" });
     type(one(el, "textarea"), "ok");
-    expect(one(el, '[part="progress"]').textContent).toBe("1 of 2 answered");
+    expect(one(el, '[part="progress"]').textContent).toBe("1 of 2 answered; blanks are fine");
     configure({ strings: { en: { formProgress: "{done}/{total}" } } });
-    expect(one(el, '[part="progress"]').textContent).toBe("1/2");
+    expect(one(el, '[part="progress"]').textContent).toBe("1/2; blanks are fine");
     expect(one(el, '[part="submit"]').textContent).toBe("Go");
   });
 
@@ -215,20 +212,24 @@ describe("pbs-form", () => {
     ]);
   });
 
-  test("a missing required answer blocks the send, names the question, marks it invalid, and focuses it", () => {
+  test("a form sends with nothing picked, required questions included", () => {
     const got = answers();
-    const el = mount("pbs-form", form);
-    click(one(el, '[part="submit"]'));
-    expect(got.details).toEqual([]);
-    expect(one(el, '[part="error"]').textContent).toBe("Not answered yet: Which store?");
-    expect(one(el, '[part="question"]').getAttribute("aria-invalid")).toBe("true");
-    expect(root(el).activeElement).toBe(radios(el)[0] as HTMLInputElement);
-    check(radios(el)[0] as HTMLInputElement);
+    const el = mount("pbs-form", {
+      ...form,
+      questions: form.questions.map((question) => ({ ...question, required: true })),
+    });
+    type(one(el, '[part="note"]'), "neither fits");
     click(one(el, '[part="submit"]'));
     got.stop();
-    expect(got.details.length).toBe(1);
-    expect(one(el, '[part="error"]').textContent).toBe("");
-    expect(one(el, '[part="question"]').getAttribute("aria-invalid")).toBeNull();
+    expect(got.details[0]?.fields).toEqual([
+      ["form", "Decide"],
+      ["store", "(no answer)"],
+      ["extras", "(no answer)"],
+      ["why", "(no answer)"],
+      ["pi-note", "neither fits"],
+    ]);
+    expect(one(el, '[part="status"]').textContent).toBe("Sent.");
+    expect(root(el).querySelector("[aria-invalid], [required]")).toBeNull();
   });
 
   test("a multi question sends nothing on a tick, only on Send, and then carries every chosen value", () => {
@@ -242,30 +243,6 @@ describe("pbs-form", () => {
     got.stop();
     expect(got.details.length).toBe(1);
     expect(encodeAnswer(got.details[0] as never)).toContain("- extras: ttl, wal");
-  });
-
-  test("a required multi question with nothing chosen is refused at that question", () => {
-    const got = answers();
-    const el = mount("pbs-form", {
-      questions: [
-        {
-          name: "extras",
-          label: "Extras",
-          type: "multi",
-          required: true,
-          other: false,
-          choices: [{ value: "ttl", label: "TTL" }],
-        },
-      ],
-    } satisfies FormData);
-    click(one(el, '[part="submit"]'));
-    expect(got.details).toEqual([]);
-    expect(one(el, '[part="error"]').textContent).toBe("Not answered yet: Extras");
-    expect(one(el, '[part="question"]').getAttribute("aria-invalid")).toBe("true");
-    check(boxes(el)[0] as HTMLInputElement);
-    click(one(el, '[part="submit"]'));
-    got.stop();
-    expect(got.details.length).toBe(1);
   });
 
   test.each(["radio", "checkbox", "text"])("Enter in a focused %s keeps the draft editable", (kind) => {

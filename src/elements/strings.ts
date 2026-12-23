@@ -6,20 +6,21 @@ export interface Strings {
   send: string;
   sendAll: string;
   pickAndSend: string;
+  sendNote: string;
   single: string;
   multi: string;
   text: string;
   optional: string;
-  atLeastOne: string;
   formProgress: string;
-  requiredProgress: string;
+  /** Follows `formProgress` or `pickProgress` while something is still open. */
+  blanksFine: string;
+  pickProgress: string;
   sent: string;
   submitted: string;
   pick: string;
   picked: string;
   recommended: string;
   required: string;
-  unanswered: string;
   other: string;
   feedbackNote: string;
   otherComments: string;
@@ -88,20 +89,20 @@ export const STRINGS: Record<Locale, Strings> = {
     send: "Send",
     sendAll: "Send all answers",
     pickAndSend: "Choose and send",
+    sendNote: "Send comments only",
     single: "Single choice",
     multi: "Multiple choice",
     text: "Text",
     optional: "optional",
-    atLeastOne: "at least one",
     formProgress: "{done} of {total} answered",
-    requiredProgress: "Required: {done} of {total} answered",
+    blanksFine: "; blanks are fine",
+    pickProgress: "{done} of {total} groups picked",
     sent: "Sent.",
     submitted: "Sent",
     pick: "Pick this",
     picked: "Picked",
     recommended: "Recommended",
-    required: "required",
-    unanswered: "Not answered yet: ",
+    required: "requested",
     other: "Other (type your own)",
     feedbackNote: "Feedback (leave blank for none)",
     otherComments: "Other comments",
@@ -164,20 +165,20 @@ export const STRINGS: Record<Locale, Strings> = {
     send: "送出",
     sendAll: "送出全部答案",
     pickAndSend: "選擇並送出",
+    sendNote: "只送出意見",
     single: "單選",
     multi: "可複選",
     text: "文字",
     optional: "選填",
-    atLeastOne: "至少一項",
     formProgress: "已填 {done} / {total} 題",
-    requiredProgress: "必填題已填 {done} / {total}",
+    blanksFine: "，留白也能送出",
+    pickProgress: "已挑 {done} / {total} 組",
     sent: "已送出。",
     submitted: "已送出",
     pick: "選這個",
     picked: "已選",
     recommended: "推薦",
-    required: "必填",
-    unanswered: "還沒回答：",
+    required: "希望回答",
     other: "其他（自行填寫）",
     feedbackNote: "回饋（留白代表沒意見）",
     otherComments: "其他意見",

@@ -25,7 +25,7 @@ User submitted a form in the HTML review pane:
 用 `show_doc` 的頁面檢視開啟[報表範例](https://github.com/wayne930242/pi-better-show/blob/main/examples/report.md)。
 先選多久收到一次報表，再勾選要看的內容，可以選好幾項。
 標示「建議」的選項需要自己點選才算作答。
-進度顯示已填幾題必填題，同一題勾選好幾項也只算一題。
+進度顯示已填幾題，同一題勾選好幾項也只算一題。留白也能送出。
 按「送出全部答案」，兩題的答案和其他意見就會一起送出。
 
 ## Page 或 edit

@@ -1,4 +1,4 @@
-import { NOTE_FIELD, optionName, pickGroup, reviewItemName, reviewSections } from "./blocks.ts";
+import { NO_ANSWER, NOTE_FIELD, optionName, pickGroup, reviewItemName, reviewSections } from "./blocks.ts";
 import type { Answer, AnswerKind, BlockSegment, FormData, QuestionData } from "./types.ts";
 
 /** `reason` says what is wrong, for a host's refusal. */
@@ -6,8 +6,6 @@ export type Validation = { ok: true } | { ok: false; reason: string };
 
 const MAX_FIELDS = 64;
 const MAX_LENGTH = 1024;
-/** What the form element writes for a question left empty. */
-const NO_ANSWER = "(no answer)";
 
 const KINDS: Partial<Record<BlockSegment["kind"], AnswerKind>> = {
   options: "pick",
@@ -51,11 +49,7 @@ function formProblem(data: FormData, fields: Fields): string | undefined {
       if (problem) return problem;
     }
   }
-  const missing = data.questions.find(
-    (question) =>
-      question.required && !valuesOf(fields, question.name).some((value) => value.trim() !== "" && value !== NO_ANSWER),
-  );
-  return missing ? `required question ${quoted(missing.name)} is not answered` : undefined;
+  return undefined;
 }
 
 function reviewProblem(block: Extract<BlockSegment, { kind: "review" }>, fields: Fields): string | undefined {
@@ -73,7 +67,8 @@ function reviewProblem(block: Extract<BlockSegment, { kind: "review" }>, fields:
       const section = sections.get(group);
       if (!section) return `unknown pick group ${quoted(group)}`;
       if (groups.has(group)) return `only one item can be picked in ${quoted(group)}`;
-      if (!section.some((i) => names[i] === value)) return `unknown item ${quoted(value)} in ${quoted(group)}`;
+      if (value !== NO_ANSWER && !section.some((i) => names[i] === value))
+        return `unknown item ${quoted(value)} in ${quoted(group)}`;
       groups.add(group);
     } else if (name === "picked") {
       if (block.data.pickMode === "grouped") return "a pick must name its group";
@@ -91,9 +86,6 @@ function reviewProblem(block: Extract<BlockSegment, { kind: "review" }>, fields:
       if (unknown !== undefined) return `unknown item ${quoted(unknown)}`;
     } else return `unknown field ${quoted(name)}`;
   }
-  if (block.data.pickMode === "grouped")
-    for (const group of sections.keys())
-      if (group !== undefined && !groups.has(group)) return `missing pick for ${quoted(group)}`;
   if (valuesOf(fields, "title").length > 1) return "several titles";
   if (valuesOf(fields, "comment").length > valuesOf(fields, "item").length) return "a comment without an item";
   const items = valuesOf(fields, "item");
@@ -149,9 +141,9 @@ function reservedName(block: BlockSegment): string | undefined {
 
 /**
  * Whether an untrusted `answer` fits `block`: its kind is the block's, every field names a question, choice, or item
- * of the block, picks fit the review mode, required questions are answered, one optional
- * `pi-note` field (the "Other comments" box) is accepted on every kind, and there are at most 64 fields of 1,024
- * characters each.
+ * of the block, picks fit the review mode, one optional `pi-note` field (the "Other comments" box) is accepted on
+ * every kind, and there are at most 64 fields of 1,024 characters each. What the reader left open is no reason to
+ * refuse: a question (`required` or not), a pick group, or, beside a note, the pick of an `options` block.
  */
 export function validateAnswer(block: BlockSegment, answer: Answer): Validation {
   // The answer comes from outside: check its shape before reading it.
@@ -175,6 +167,8 @@ export function validateAnswer(block: BlockSegment, answer: Answer): Validation 
   if (notes.length > 1) return fail("several other comments");
   const reserved = reservedName(block);
   if (reserved) return fail(reserved);
+  // Comments without a pick: the reader wants none of the options, or something else.
+  if (block.kind === "options" && answer.fields.length === 1 && notes[0]?.[1].trim()) return PASS;
   const found = problem(block, { ...answer, fields: answer.fields.filter(([name]) => name !== NOTE_FIELD) });
   return found === undefined ? PASS : fail(found);
 }

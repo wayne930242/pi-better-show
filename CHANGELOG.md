@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+Hosts that check answers with `validateAnswer` accept the new shapes when their pin moves: a question or pick group left open, and an `options` answer that carries only `pi-note`.
+
+- A `form` or a grouped `review` can now be sent with nothing picked. `required: true` shows a question as “requested” and never blocks Send; what is left open reaches the agent as `(no answer)`.
+
+- `options` has a “Send comments only” button beside its comments box, for a reader who wants none of the options. The agent reads `User picked none of the options.` and the comments.
+
+- The Send button of every block now sits at the right end of its row, with progress at the left. A grouped `review` shows how many groups have a pick.
+
+- A page draws each block once when it opens, instead of six times. A page with a 2,000-row table is ready about 40% sooner.
+
+- `configure({ strings })`: `atLeastOne`, `requiredProgress` and `unanswered` are gone; `blanksFine`, `pickProgress` and `sendNote` are new.
+
 ## 0.11.0 - 2026-12-16
 
 - Pressing Enter on a `form` choice or in its Other field keeps the draft open. Use the send button or Ctrl/Cmd+Enter to submit.

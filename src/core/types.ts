@@ -70,6 +70,7 @@ export interface QuestionData {
   label?: string;
   type: QuestionType;
   hint?: string;
+  /** The author asks for an answer; the reader can still send without one. */
   required: boolean;
   /** A choice question's box for the user's own answer: `true` the default label, `false` none, a string its label. */
   other: boolean | string;
@@ -96,7 +97,7 @@ export interface ReviewData {
   submit?: string;
   /** Enables a single favourite, or labels the controls when pickMode is set. */
   pick?: Recommended;
-  /** Grouped requires one pick per group; multi allows any number, including zero. */
+  /** Grouped takes one pick per group; multi allows any number, including zero. */
   pickMode?: "grouped" | "multi";
   columns?: number;
   items: ReviewItemData[];

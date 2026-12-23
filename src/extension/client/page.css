@@ -117,7 +117,8 @@ pbs-table,
 pbs-steps,
 pbs-stats,
 pbs-diff,
-pbs-diagram {
+pbs-diagram,
+pbs-tree {
   display: block;
   margin: 1em 0;
 }

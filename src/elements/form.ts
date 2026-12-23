@@ -1,12 +1,18 @@
-import { NOTE_FIELD } from "../core/blocks.ts";
+import { NO_ANSWER, NOTE_FIELD } from "../core/blocks.ts";
 import { inlinePlain } from "../core/inline.ts";
 import type { FormData, QuestionData } from "../core/types.ts";
 import { define, PbsElement } from "./base.ts";
-import { controlCss, fieldOf, noteBox, noteField, sendingForm, sentBadge, submitRow } from "./controls.ts";
+import {
+  controlCss,
+  fieldOf,
+  noteBox,
+  noteField,
+  progressText,
+  sendingForm,
+  sentBadge,
+  submitRow,
+} from "./controls.ts";
 import { type Child, h, inlineNodes, uid } from "./dom.ts";
-
-/** What the agent reads for a question left empty; kept in English whatever the element's language, as pi-herdr-doc-review did. */
-const NO_ANSWER = "(no answer)";
 
 interface Entry {
   /** Values of the ticked choices. */
@@ -48,47 +54,26 @@ export class PbsForm extends PbsElement<FormData> {
 
     const questions = data.questions.map((question, index) => {
       const entry = entries[index] as Entry;
-      return { question, entry, group: this.question(question, entry), answer: () => answerOf(question, entry) };
+      return { question, group: this.question(question, entry), answer: () => answerOf(question, entry) };
     });
-    const required = questions.filter(({ question }) => question.required);
-    const tracked = required.length ? required : questions;
-    const error = h("p", { part: "error", class: "error", role: "alert" });
-    const progress = h("span", { part: "progress", class: "status progress", "aria-live": "polite" });
-    const { row, button, status } = submitRow(
+    const { row, progress, button, status } = submitRow(
       data.submit ? inlinePlain(data.submit) : this.t(questions.length > 1 ? "sendAll" : "send"),
     );
-    row.prepend(progress);
 
-    const validate = () => {
-      const missing = required.filter(({ answer }) => !answer());
-      for (const item of required) {
-        if (missing.includes(item)) item.group.setAttribute("aria-invalid", "true");
-        else item.group.removeAttribute("aria-invalid");
-      }
-      const message = missing.length
-        ? this.t("unanswered") + missing.map(({ question }) => inlinePlain(question.label ?? question.name)).join(", ")
-        : "";
-      if (error.textContent !== message) error.textContent = message;
-      return missing[0];
-    };
     const update = () => {
       status.textContent = "";
-      const count = this.t(required.length ? "requiredProgress" : "formProgress", {
-        done: tracked.filter(({ answer }) => answer()).length,
-        total: tracked.length,
-      });
+      const count = progressText(
+        this.strings,
+        "formProgress",
+        questions.filter(({ answer }) => answer()).length,
+        questions.length,
+      );
       if (progress.textContent !== count) progress.textContent = count;
-      if (error.textContent) validate();
     };
     update();
 
     const send = () => {
-      status.textContent = "";
-      const missing = validate();
-      if (missing) {
-        missing.group.querySelector<HTMLElement>(missing.entry.otherOn ? ".other" : "input, textarea")?.focus();
-        return;
-      }
+      // Nothing blocks a send: a question left open goes out as such, `required` or not.
       const fields: [string, string][] = questions.map(({ question, answer }) => [
         question.name,
         answer() || NO_ANSWER,
@@ -114,7 +99,6 @@ export class PbsForm extends PbsElement<FormData> {
       noteBox(`${this.t("otherComments")} · ${this.t("optional")}`, this.#note, (text) => {
         this.#note = text;
       }),
-      error,
       row,
     );
     // Read the draft after each control's own listener, not on a radio's earlier input or a textarea's later blur.
@@ -133,7 +117,6 @@ export class PbsForm extends PbsElement<FormData> {
     const labelId = uid("pbs-label");
     const hintId = uid("pbs-hint");
     const name = uid("pbs-q");
-    const requirement = !question.required ? "optional" : question.type === "multi" ? "atLeastOne" : "required";
     const legend = h(
       "legend",
       { part: "label", class: "label", id: labelId },
@@ -141,7 +124,11 @@ export class PbsForm extends PbsElement<FormData> {
         "span",
         { class: "prompt" },
         h("span", null, inlineNodes(question.label ?? question.name)),
-        h("span", { part: "requirement", class: "requirement" }, `${this.t(question.type)} · ${this.t(requirement)}`),
+        h(
+          "span",
+          { part: "requirement", class: "requirement" },
+          `${this.t(question.type)} · ${this.t(question.required ? "required" : "optional")}`,
+        ),
       ),
     );
     const hint = question.hint && h("p", { part: "hint", class: "hint", id: hintId }, inlineNodes(question.hint));
@@ -150,7 +137,6 @@ export class PbsForm extends PbsElement<FormData> {
     if (question.type === "text") {
       const box = h("textarea", {
         part: "textarea",
-        required: question.required,
         "aria-labelledby": labelId,
         "aria-describedby": hint ? hintId : null,
         value: entry.text,
@@ -164,7 +150,6 @@ export class PbsForm extends PbsElement<FormData> {
       const rows: HTMLElement[] = question.choices.map((choice) => {
         const control = h("input", {
           type: kind,
-          required: question.required && question.type === "single",
           name,
           value: choice.value,
           checked: entry.picks.includes(choice.value),
@@ -224,7 +209,6 @@ export class PbsForm extends PbsElement<FormData> {
       class: "other-pick",
       "aria-label": label,
       checked: entry.otherOn,
-      required: question.required && kind === "radio",
     });
     const box = h("input", {
       type: "text",

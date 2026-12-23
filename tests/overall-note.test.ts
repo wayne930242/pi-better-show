@@ -44,9 +44,13 @@ describe("other comments: validateAnswer", () => {
     ).toContain("longer than");
   });
 
-  test("a note alone does not stand in for a required answer", () => {
+  test("a note alone is an answer to a form with required questions, and to options", () => {
     const required = block("```form\nquestions:\n  - {name: why, type: text, required: true}\n```");
-    expect(reason(required, { kind: "form", fields: [note] })).toContain("required");
+    expect(reason(required, { kind: "form", fields: [note] })).toBe("ok");
+    expect(reason(options, { kind: "pick", fields: [note] })).toBe("ok");
+    expect(reason(options, { kind: "pick", fields: [["pi-note", "  "]] })).toContain("exactly one");
+    expect(reason(options, { kind: "pick", fields: [] })).toContain("exactly one");
+    expect(reason(suggest, { kind: "suggest", fields: [note] })).toContain("exactly one");
   });
 
   test("a hand-built form or checklist with the reserved name is refused", () => {
@@ -80,6 +84,9 @@ describe("other comments: encodeAnswer", () => {
     );
     expect(encodeAnswer({ kind: "pick", title: "T", fields: [["picked", "A"], note] })).toBe(
       'User picked "A" for "T".\n\nOther comments: also fix the title',
+    );
+    expect(encodeAnswer({ kind: "pick", fields: [note] })).toBe(
+      "User picked none of the options.\n\nOther comments: also fix the title",
     );
     expect(encodeAnswer({ kind: "checklist", fields: [["a", "checked"], note] })).toContain(
       "☑ a\n\nOther comments: also fix the title",

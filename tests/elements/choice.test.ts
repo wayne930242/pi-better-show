@@ -37,10 +37,10 @@ describe("pbs-options", () => {
 
   test("only an immediate pick promises to send, including its accessible name", () => {
     const el = mount("pbs-options", options);
-    expect(one(el, "button").textContent).toBe("Choose and send");
+    expect(one(el, '[part="pick"]').textContent).toBe("Choose and send");
     el.lang = "zh-Hant";
-    expect(one(el, "button").textContent).toBe("選擇並送出");
-    expect(one(el, "button").getAttribute("aria-label")).toBe("選擇並送出: SQLite");
+    expect(one(el, '[part="pick"]').textContent).toBe("選擇並送出");
+    expect(one(el, '[part="pick"]').getAttribute("aria-label")).toBe("選擇並送出: SQLite");
     const review = mount("pbs-review", { pick: true, items: [{ name: "A" }] }, { lang: "zh-Hant" });
     expect(text(review)).toContain("選這個");
     expect(text(review)).not.toContain("選擇並送出");

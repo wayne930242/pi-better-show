@@ -25,7 +25,7 @@ User submitted a form in the HTML review pane:
 Open the [report example](https://github.com/wayne930242/pi-better-show/blob/main/examples/report.md) with `show_doc` in page view.
 Choose a frequency, then check one or more sections to include.
 A recommendation is a suggestion, not a selection.
-The count shows how many required questions you have answered, even if you checked several boxes for one question.
+The count shows how many questions you have answered, even if you checked several boxes for one question. You can send with questions left blank.
 Press **Send all answers** to send both answers and any comments in one message.
 
 ## Page or edit

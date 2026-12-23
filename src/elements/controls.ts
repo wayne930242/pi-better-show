@@ -1,6 +1,7 @@
 import { NOTE_FIELD } from "../core/blocks.ts";
 import type { AnsweredFields } from "./base.ts";
 import { type Child, h } from "./dom.ts";
+import { format, type Strings } from "./strings.ts";
 
 /** Pieces the interactive elements share: their CSS, the submit row, and the locked view of what was sent. */
 
@@ -53,7 +54,6 @@ fieldset.question { border: 0; min-width: 0; }
 .question .prompt { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; column-gap: 0.6em; }
 .question .requirement { font-size: 0.83em; font-weight: 400; color: var(--_muted); }
 .question .hint { color: var(--_muted); font-size: 0.9em; }
-.question[aria-invalid="true"] .label, .question[aria-invalid="true"] .requirement { color: var(--_risk); }
 .question .choices, .question textarea { margin-top: calc(0.55 * var(--_gap)); }
 .question .choices { gap: calc(0.7 * var(--_gap)); }
 .question .cards {
@@ -75,21 +75,42 @@ fieldset.question { border: 0; min-width: 0; }
 .question .custom label { display: flex; cursor: pointer; }
 .question .custom label::after { content: ""; position: absolute; inset: 0; }
 .question .custom .other { min-width: 0; position: relative; }
-.questionnaire .error:empty, .questionnaire .row .status:empty { position: absolute; }
-.questionnaire .progress { margin-inline-end: auto; font-variant-numeric: tabular-nums; }
+fieldset.question > .heading { margin-bottom: calc(0.5 * var(--_gap)); }
+/* Every Send sits at the right end of its row, with the progress at the left; "Sent." appears between them. */
+.form-panel > .row { justify-content: flex-end; }
+.form-panel > .row .status:empty { position: absolute; }
+.form-panel > .row .progress { margin-inline-end: auto; font-variant-numeric: tabular-nums; }
 .note-field { display: flex; flex-direction: column; gap: 0.3rem; }
 /* Options stack the note box straight above the cards: the gap keeps the box's focus ring clear of them. */
-.note-field + .grid { margin-top: var(--_gap); }
+.note-send { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem; margin-bottom: var(--_gap); }
+.note-send .note-field { flex: 1 1 16rem; }
+.note-send .btn { min-height: 44px; }
+/* The locked view: the comments that were sent above the cards, "Sent." below them. */
+.status + .grid, .grid + .status:not(:empty) { margin-top: 0.5rem; }
 .note-field .label { font-weight: 600; }
 .sent-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 `;
 
-/** The send button with its live status line. */
-export function submitRow(label: string): { row: HTMLElement; button: HTMLButtonElement; status: HTMLElement } {
+/** The send button with its live status line, and the progress line a gathering element fills in. */
+export function submitRow(label: string): {
+  row: HTMLElement;
+  progress: HTMLElement;
+  button: HTMLButtonElement;
+  status: HTMLElement;
+} {
+  const progress = h("span", { part: "progress", class: "status progress", "aria-live": "polite" });
   const button = h("button", { type: "submit", part: "submit", class: "btn" }, label);
   const status = h("span", { part: "status", class: "status", role: "status", "aria-live": "polite" });
-  return { row: h("div", { part: "actions", class: "row" }, button, status), button, status };
+  return { row: h("div", { part: "actions", class: "row" }, progress, status, button), progress, button, status };
 }
+
+/** How much is answered; while something is open, it adds that blanks are fine, since nothing blocks a send. */
+export const progressText = (
+  strings: Strings,
+  key: "formProgress" | "pickProgress",
+  done: number,
+  total: number,
+): string => format(strings[key], { done, total }) + (done < total ? strings.blanksFine : "");
 
 /** The fixed "Other comments" box above a submit button: its text is sent as the reserved `note` field when not blank. */
 export function noteBox(label: string, value: string, onInput: (text: string) => void): HTMLElement {

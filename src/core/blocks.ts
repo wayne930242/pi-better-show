@@ -143,6 +143,9 @@ export function reviewSections(data: ReviewData): Map<string | undefined, number
   return sections;
 }
 
+/** What the agent reads for a question or pick group left open; English whatever the element's language. */
+export const NO_ANSWER = "(no answer)";
+
 const GROUP_PREFIX = "picked:";
 export const pickField = (group?: string): string => (group === undefined ? "picked" : GROUP_PREFIX + group);
 export const pickGroup = (field: string): string | undefined =>

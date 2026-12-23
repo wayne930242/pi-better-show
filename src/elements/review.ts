@@ -1,9 +1,9 @@
-import { NOTE_FIELD, pickField, reviewItemName, reviewPicks, reviewSections } from "../core/blocks.ts";
+import { NO_ANSWER, NOTE_FIELD, pickField, reviewItemName, reviewPicks, reviewSections } from "../core/blocks.ts";
 import { inlinePlain } from "../core/inline.ts";
 import type { ReviewData, ReviewItemData } from "../core/types.ts";
 import { type AnsweredFields, define, PbsElement } from "./base.ts";
 import { configuration } from "./config.ts";
-import { controlCss, noteBox, noteField, sendingForm, sentBadge, submitRow } from "./controls.ts";
+import { controlCss, noteBox, noteField, progressText, sendingForm, sentBadge, submitRow } from "./controls.ts";
 import { type Child, h, inlineNodes, prose, uid } from "./dom.ts";
 
 const reviewCss = `${controlCss}
@@ -78,7 +78,14 @@ export class PbsReview extends PbsElement<ReviewData> {
     const pickLabel =
       typeof data.pick === "string" ? data.pick : data.pick || data.pickMode ? this.t("pick") : undefined;
     const sections = reviewSections(data);
-    const firstChoice = new Map<string, HTMLInputElement>();
+    const groups = [...sections].filter(([group]) => group !== undefined);
+    const { row, progress, status } = submitRow(data.submit ? inlinePlain(data.submit) : this.t("send"));
+    const tally = () => {
+      if (groups.length === 0) return;
+      const done = groups.filter(([, indices]) => indices.some((index) => this.#picked.has(index))).length;
+      progress.textContent = progressText(this.strings, "pickProgress", done, groups.length);
+    };
+    tally();
     const grids = [...sections].map(([group, indices]) => {
       const radioName = uid("pbs-pick");
       const items = indices.map((index) => {
@@ -91,16 +98,15 @@ export class PbsReview extends PbsElement<ReviewData> {
                 name: radioName,
                 value: item.name,
                 checked: this.#picked.has(index),
-                required: group !== undefined,
                 "aria-label": `${pickLabel}: ${reviewItemName(item)}`,
               });
         if (control && pickLabel !== undefined)
           this.#picks.set(index, { control, label: group === undefined ? pickLabel : `${pickLabel}: ${group}` });
-        if (group !== undefined && control && !firstChoice.has(group)) firstChoice.set(group, control);
         control?.addEventListener("change", () => {
           if (data.pickMode !== "multi") for (const i of indices) this.#picked.delete(i);
           if (control.checked) this.#picked.add(index);
           else this.#picked.delete(index);
+          tally();
         });
         return this.item(
           item,
@@ -122,17 +128,12 @@ export class PbsReview extends PbsElement<ReviewData> {
         ? grid
         : h("fieldset", { part: "group", class: "question" }, h("legend", { class: "heading" }, group), grid);
     });
-    const { row, status } = submitRow(data.submit ? inlinePlain(data.submit) : this.t("send"));
     const send = () => {
       const named = data.items.map(reviewItemName);
       const fields: [string, string][] = [["title", data.title ? inlinePlain(data.title) : this.t("reviewFallback")]];
       for (const [group, indices] of sections) {
         const selected = indices.filter((i) => this.#picked.has(i));
-        if (group !== undefined && selected.length === 0) {
-          status.textContent = this.t("unanswered") + group;
-          firstChoice.get(group)?.focus();
-          return;
-        }
+        if (group !== undefined && selected.length === 0) fields.push([pickField(group), NO_ANSWER]);
         for (const i of selected) fields.push([pickField(group), named[i] as string]);
       }
       // A blank box means no feedback, so a review with every box blank is still an answer.

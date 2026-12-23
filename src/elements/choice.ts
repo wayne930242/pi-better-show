@@ -7,6 +7,8 @@ import { h, inlineNodes, prose, uid } from "./dom.ts";
 
 /** The elements that answer with a pick or ticks: options, suggest, checklist. */
 
+const NO_PICK = -1;
+
 /**
  * One-shot elements (options, suggest) lock themselves once a listener takes the answer, so a double click sends
  * once; the host's `answered` then shows what was sent. Setting `answered` (even to `undefined`) clears the local lock,
@@ -14,6 +16,7 @@ import { h, inlineNodes, prose, uid } from "./dom.ts";
  */
 export class PbsOptions extends PbsElement<OptionsData> {
   static override css = controlCss;
+  /** The picked option's index, or `NO_PICK` once only comments were sent. */
   #sent: number | undefined;
   #note = "";
 
@@ -42,15 +45,32 @@ export class PbsOptions extends PbsElement<OptionsData> {
       this.refresh();
       this.focusIn("[data-selected] button");
     };
+    const sendNote = h(
+      "button",
+      { type: "button", part: "send-note", class: "btn quiet", disabled: !this.#note.trim() },
+      this.t("sendNote"),
+    );
+    sendNote.addEventListener("click", () => {
+      if (!this.answer({ kind: "pick", fields: noteField(this.#note) })) return;
+      this.#sent = NO_PICK;
+      this.refresh();
+      this.focusIn('[part="sent-note"]');
+    });
     return [
       ...(locked
         ? sentNote
-          ? [h("p", { part: "sent-note", class: "status" }, `${this.t("otherComments")}: ${sentNote}`)]
+          ? [h("p", { part: "sent-note", class: "status", tabindex: -1 }, `${this.t("otherComments")}: ${sentNote}`)]
           : []
         : [
-            noteBox(this.t("otherComments"), this.#note, (text) => {
-              this.#note = text;
-            }),
+            h(
+              "div",
+              { class: "note-send" },
+              noteBox(this.t("otherComments"), this.#note, (text) => {
+                this.#note = text;
+                sendNote.disabled = !text.trim();
+              }),
+              sendNote,
+            ),
           ]),
       h(
         "div",
@@ -181,7 +201,7 @@ export class PbsChecklist extends PbsElement<ChecklistData> {
       const item = data.items[index] as ChecklistData["items"][number];
       return locked ? fieldOf(locked, item.name) === "checked" : (checked[index] as boolean);
     };
-    const progress = h("span", { part: "progress", class: "status" });
+    const { row, progress, status } = submitRow(data.submit ? inlinePlain(data.submit) : this.t("send"));
     const tally = () =>
       (progress.textContent = this.t("checklistProgress", {
         done: data.items.filter((_, index) => stateOf(index)).length,
@@ -207,7 +227,7 @@ export class PbsChecklist extends PbsElement<ChecklistData> {
       );
     });
     tally();
-    const title = data.title && h("div", { part: "title", class: "heading" }, inlineNodes(data.title));
+    const title = data.title && h("div", { part: "title", class: "title" }, inlineNodes(data.title));
     const group = h(
       "div",
       {
@@ -229,7 +249,6 @@ export class PbsChecklist extends PbsElement<ChecklistData> {
         sentNote && h("p", { part: "sent-note", class: "status" }, `${this.t("otherComments")}: ${sentNote}`),
       );
     }
-    const { row, status } = submitRow(data.submit ? inlinePlain(data.submit) : this.t("send"));
     const send = () => {
       const fields: [string, string][] = data.items.map((item, index) => [
         item.name,
@@ -244,7 +263,6 @@ export class PbsChecklist extends PbsElement<ChecklistData> {
       { part: "checklist", class: "panel form-panel" },
       title,
       group,
-      progress,
       noteBox(this.t("otherComments"), this.#note, (text) => {
         this.#note = text;
       }),
