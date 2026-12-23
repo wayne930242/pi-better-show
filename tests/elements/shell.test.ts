@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { AlertData, FormData } from "../../src/core/types.ts";
-import { configure, defineAll, resetConfiguration, TAGS } from "../../src/elements/index.ts";
+import { configure, defineAll, PbsElement, resetConfiguration, TAGS } from "../../src/elements/index.ts";
 import { all, answers, cleanup, click, expectCspSafe, mount, one, root, text } from "./helpers.ts";
 
 afterEach(() => {
@@ -61,6 +61,31 @@ describe("shell", () => {
     expect(root(el).childNodes.length).toBe(0);
     document.body.append(el);
     expect(root(el).childNodes.length).toBeGreaterThan(0);
+  });
+});
+
+describe("drawing", () => {
+  test("an element already on the page draws once when its tag is defined, however many attributes it carries", () => {
+    let draws = 0;
+    class Counted extends PbsElement<{ n: number }> {
+      protected view(data: { n: number }): Node {
+        draws++;
+        return document.createTextNode(String(data.n));
+      }
+    }
+    customElements.define("pbs-counted", Counted);
+    const el = document.createElement("pbs-counted") as Counted;
+    // happy-dom does not upgrade; a browser that does reports each attribute while the element is already connected.
+    Object.defineProperty(el, "isConnected", { configurable: true, value: true });
+    el.setAttribute("data-json", '{"n":7}');
+    el.setAttribute("doc", "a.md");
+    el.setAttribute("block", "0");
+    Reflect.deleteProperty(el, "isConnected");
+    document.body.append(el);
+    expect(text(el)).toBe("7");
+    expect(draws).toBe(1);
+    el.setAttribute("data-json", '{"n":8}');
+    expect(text(el)).toBe("8");
   });
 });
 

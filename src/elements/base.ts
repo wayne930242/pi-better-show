@@ -46,6 +46,8 @@ export abstract class PbsElement<D = unknown> extends Base {
   #ref: BlockRef | undefined;
   #unsubscribe: (() => void) | undefined;
   #media: MediaQueryList | undefined;
+  /** Between connectedCallback and disconnectedCallback. An upgrade reports each attribute first, already connected. */
+  #live = false;
   readonly #onScheme = () => this.refresh();
 
   constructor() {
@@ -129,6 +131,7 @@ export abstract class PbsElement<D = unknown> extends Base {
   }
 
   connectedCallback(): void {
+    this.#live = true;
     this.#unsubscribe = subscribe(() => this.refresh());
     this.#media = matchMedia("(prefers-color-scheme: dark)");
     this.#media.addEventListener("change", this.#onScheme);
@@ -136,6 +139,7 @@ export abstract class PbsElement<D = unknown> extends Base {
   }
 
   disconnectedCallback(): void {
+    this.#live = false;
     this.#unsubscribe?.();
     this.#media?.removeEventListener("change", this.#onScheme);
   }
@@ -161,7 +165,7 @@ export abstract class PbsElement<D = unknown> extends Base {
 
   /** Draws again from the data and the current locale, density, scheme, and configuration. */
   refresh(): void {
-    if (!this.isConnected) return;
+    if (!this.#live) return;
     const root = this.shadowRoot as ShadowRoot;
     if (this.#data === undefined) {
       root.replaceChildren();

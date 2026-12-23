@@ -1,5 +1,5 @@
 import type { Answer } from "../../core/types.ts";
-import { configure } from "../../elements/index.ts";
+import { type Configuration, configure } from "../../elements/config.ts";
 
 /** The page server's path prefix (`/<token>`): the first segment of every page it serves. */
 export const serverPrefix = (): string => `/${location.pathname.split("/")[1] ?? ""}`;
@@ -11,9 +11,9 @@ const RASTER_DATA_URL = /^data:image\/(?:png|jpe?g|gif|webp);base64,/i;
 /**
  * Tells the elements where this server's diagrams, images, and prototypes are. A reference resolves against the
  * page's own URL and is used only when it lands on a file the server serves: anything else (another site, a path
- * above the document) shows the element's placeholder.
+ * above the document) shows the element's placeholder. `more` joins the same call, so the elements redraw once at most.
  */
-export function configureElements(prefix = serverPrefix()): void {
+export function configureElements(prefix = serverPrefix(), more: Partial<Configuration> = {}): void {
   const files = `${prefix}/files/`;
   const frames = `${prefix}/frame/`;
   const resolve = (ref: string): URL | undefined => {
@@ -37,6 +37,7 @@ export function configureElements(prefix = serverPrefix()): void {
         ? `${frames}${url.pathname.slice(url.pathname.startsWith(files) ? files.length : frames.length)}`
         : undefined;
     },
+    ...more,
   });
 }
 

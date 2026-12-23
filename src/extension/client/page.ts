@@ -1,9 +1,9 @@
 import type { Answer } from "../../core/types.ts";
+// First: the hooks are set before the elements are defined and draw.
+import "./page-config.ts";
 import "../../elements/index.ts";
-import { configure } from "../../elements/index.ts";
-import { fetchDiagramMap } from "./diagram-map.ts";
 import { wordsFor } from "./feedback.ts";
-import { configureElements, newAnswerId, postAnswerToServer, serverPrefix } from "./host-config.ts";
+import { newAnswerId, postAnswerToServer, serverPrefix } from "./host-config.ts";
 import { mountPage } from "./markdown-page.ts";
 
 /**
@@ -12,9 +12,6 @@ import { mountPage } from "./markdown-page.ts";
  */
 
 const prefix = serverPrefix();
-configureElements(prefix);
-// A diagram's nodes and edges can be commented on, not only selected text.
-configure({ diagramMap: fetchDiagramMap });
 
 mountPage({
   page: document.title || location.pathname.split("/").pop() || "",
