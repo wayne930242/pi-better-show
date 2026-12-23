@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.12.0 - 2026-12-23
 
 Hosts that check answers with `validateAnswer` accept the new shapes when their pin moves: a question or pick group left open, and an `options` answer that carries only `pi-note`.
 
