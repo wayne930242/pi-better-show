@@ -1,5 +1,11 @@
 # Authoring `show_doc` pages
 
+Pass `paths` (absolute or relative to the working directory) and a one-line `reason` telling the user what to review.
+Use `view: "page"` for reading and decisions, including images (PNG, JPEG, GIF, WebP, BMP, SVG).
+Pass `view: "edit"` (the default) for drafts and specs the user should edit in `$PI_BETTER_SHOW_EDITOR`, VS Code or the system editor.
+Pages and editor diffs refresh on changes; selected-passage comments arrive as messages.
+Block problems such as bad YAML, truncated text and unknown keys report line numbers.
+
 ## Markdown blocks
 
 Use a fenced code block with the kind as its first word. Except where noted, the contents are YAML. Text fields (`body`, `hint`, `note`) take bold, italic, code, `http(s)` links and line breaks, but no HTML. Quote YAML text containing ` #` or `: `. Images and links resolve from the page directory; assets cannot load from above it or from another site.

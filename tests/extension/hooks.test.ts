@@ -13,34 +13,50 @@ const FILES = {
 };
 
 describe("the show_doc tool", () => {
-  test("is registered under the name pi-herdr-doc-review used, with the same parameters", () => {
+  test("help gives the authoring reference without opening a document", async () => {
     const t = setup({ files: FILES });
     const tool = t.tools[0] as unknown as {
       name: string;
-      parameters: { properties: Record<string, unknown>; required: string[] };
+      description: string;
+      promptGuidelines?: string[];
+      parameters: { properties: Record<string, unknown> };
+      execute: (id: string, args: object) => Promise<{ content: { text: string }[] }>;
     };
     expect(tool.name).toBe("show_doc");
-    expect(Object.keys(tool.parameters.properties).sort()).toEqual(["paths", "reason", "view"]);
-    expect(tool.parameters.required.sort()).toEqual(["paths", "reason"]);
+    expect(Object.keys(tool.parameters.properties).sort()).toEqual(["help", "paths", "reason", "view"]);
+    const ref = fileURLToPath(new URL("../../src/extension/authoring.md", import.meta.url));
+    expect((await tool.execute("help", { help: true })).content[0]?.text).toContain(await Bun.file(ref).text());
+    await expect(tool.execute("bad", { paths: ["n.md"] })).rejects.toThrow(/paths.*reason.*help/);
+    expect(t.opened).toHaveLength(0);
+    expect(t.sent).toHaveLength(0);
+  });
+
+  test("the opening tool including its guidelines stays below 300 estimated tokens", () => {
+    const {
+      name: n,
+      description: d,
+      parameters: p,
+      promptGuidelines,
+    } = setup({ files: FILES }).tools[0] as unknown as {
+      name: string;
+      description: string;
+      parameters: unknown;
+      promptGuidelines?: string[];
+    };
+    expect(JSON.stringify({ n, d, p }).length + (promptGuidelines ?? []).join("\n").length).toBeLessThan(1200);
   });
 
   test("the short tool description keeps the views and points to syntax for every block kind", async () => {
     const ref = fileURLToPath(new URL("../../src/extension/authoring.md", import.meta.url));
     expect(DESCRIPTION).toContain(`read ${ref}`);
-    for (const word of [
-      'view "page"',
-      'view "edit"',
-      "PI_BETTER_SHOW_EDITOR",
-      "cgi-bin:pi-answer",
-      "pi-kit",
-      "pbs-tree",
-    ]) {
+    for (const word of ['view "page"', 'view "edit"', "PI_BETTER_SHOW_EDITOR", "help", "(no answer)"]) {
       expect(DESCRIPTION).toContain(word);
     }
     expect(DESCRIPTION).toMatch(/Markdown, HTML and React pages have a feedback panel/);
     expect(DESCRIPTION.replace(ref, "authoring.md")).not.toMatch(/herdr|nvim|chawan|terminal-browser/i);
 
     const doc = await Bun.file(ref).text();
+    for (const word of ["cgi-bin:pi-answer", "pi-kit", "pbs-tree"]) expect(doc).toContain(word);
     for (const kind of BLOCK_KINDS) expect(doc).toContain(kind === "alert" ? "[!NOTE]" : `\`${kind}\``);
     expect(doc).toContain("`PbsBlock`");
     expect(doc).toContain("`.tsx`");
