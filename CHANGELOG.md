@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.13.0 - 2026-12-29
 
-- `show_doc` with `help: true` returns the block and React authoring guide without opening a document.
+- `show_doc` with `help: true` explains Markdown blocks, HTML form answers and React pages without opening a document.
 
 ## 0.12.0 - 2026-12-23
 
