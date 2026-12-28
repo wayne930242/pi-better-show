@@ -12,7 +12,7 @@ export const DESCRIPTION =
   'view "edit" (default): $PI_BETTER_SHOW_EDITOR or editor; saves return as diffs. view "page": browser for images, Markdown or sandboxed HTML/TSX/JSX. Markdown, HTML and React pages have a feedback panel. ' +
   "Fences: mermaid, diff, cards, options, form, review, mindmap, suggest, checklist, table, steps, stats, tree. Block problems appear on show and write or edit of a .md file. " +
   "Use one final form for several questions; options sends immediately: never repeat the same decision. (no answer) is not approval. " +
-  `For unfamiliar blocks or React read ${AUTHORING}.`;
+  `For unfamiliar blocks, HTML forms or React read ${AUTHORING}.`;
 
 export const parameters = Type.Object({
   paths: Type.Optional(Type.Array(Type.String(), { minItems: 1 })),

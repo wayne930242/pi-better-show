@@ -48,7 +48,7 @@ describe("the show_doc tool", () => {
 
   test("the short tool description keeps the views and points to syntax for every block kind", async () => {
     const ref = fileURLToPath(new URL("../../src/extension/authoring.md", import.meta.url));
-    expect(DESCRIPTION).toContain(`read ${ref}`);
+    expect(DESCRIPTION).toContain(`HTML forms or React read ${ref}`);
     for (const word of ['view "page"', 'view "edit"', "PI_BETTER_SHOW_EDITOR", "help", "(no answer)"]) {
       expect(DESCRIPTION).toContain(word);
     }
