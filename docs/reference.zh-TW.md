@@ -1,4 +1,4 @@
-# pi-better-show 參考 <!-- source: docs/reference.md @ 5b3ce25 -->
+# pi-better-show 參考 <!-- source: docs/reference.md @ a01ba53 -->
 
 [README](../README.zh-TW.md) 背後的完整契約：每一種區塊、core、server、元素與 React 的 API，以及 `show_doc` extension 的細節。請找到需要的那一節，其餘可以略過。
 
@@ -835,7 +835,7 @@ agent 寫了標頭是 `Status: proposed` 的 `docs/specs/<slug>/spec.md` 時，�
 其他檢視器（pi-straw-boss 的 GUI）透過 `pi.events` 讀取同一批文件，所以契約有版本：每個 payload 都帶 `version: 2`。
 
 <details>
-<summary>四個事件</summary>
+<summary>五個事件</summary>
 
 | 事件 | Payload |
 |---|---|
@@ -843,6 +843,7 @@ agent 寫了標頭是 `Status: proposed` 的 `docs/specs/<slug>/spec.md` 時，�
 | `better-show:documents-request` | `{version}` 要求再送一次清單；它會在 `better-show:documents` 上送出一次。別的 `version`，或 session 結束後的請求，會被忽略。 |
 | `better-show:answer` | `{version, id, answerId, answer}`，`answer` 是一個 `Answer`。它到達 agent 時，與頁面作答產生的訊息相同。 |
 | `better-show:answer-result` | `{version, id, answerId, accepted, reason?}`；`reason` 是 `closed`、`invalid`（版本或形狀錯誤，或是 `text` 文件）、`empty`，或傳遞錯誤。重複的 `answerId` 會拿回第一次的結果，且不會再傳遞一次。沒有字串 `id` 與 `answerId` 的 payload 得不到回覆。 |
+| `better-show:viewer` | `{version, present, images?}`，由自己顯示文件的檢視器送出。`present` 為 true 時，`show_doc` 不會為清單上的頁面開瀏覽器分頁，頁面伺服器也不會因為沒有分頁而停止；加上 `images: true`，不在清單上的圖片也不開分頁。`present: false` 結束這兩件事。每次 `session_start` 之後要再送一次；別的 `version` 會被忽略。 |
 
 在 frame 中顯示 `html` 文件的檢視器，會以 frame 傳來的 `postMessage({source: "pbs-frame", type: "answer", answerId, answer})`（origin 為 `"null"`）收到它的答案，並回覆 `{source: "pbs-host", type: "answer-result", answerId, accepted, reason?}`。使用者在 frame 中的選取一有變化（清除時 `text` 為空），它也會收到 `{source: "pbs-frame", type: "selection", text, top?, left?}`，並可以用它提供自己的意見面板。
 

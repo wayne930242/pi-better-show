@@ -60,7 +60,7 @@ Flavors are `discord`, `line`, and `plain`. `keep` lists the kinds the surface d
 
 ## A viewer beside pi
 
-A viewer that wants the documents `show_doc` shows (the pi-straw-boss GUI does) reads them from the `better-show:documents` event, and sends answers back on `better-show:answer`. [The event bus](/pi-better-show/reference/the-pi-extension/#event-bus) lists the four events and their payloads; every payload carries `version: 2`.
+A viewer that wants the documents `show_doc` shows (the pi-straw-boss GUI does) reads them from the `better-show:documents` event, and sends answers back on `better-show:answer`. [The event bus](/pi-better-show/reference/the-pi-extension/#event-bus) lists the five events and their payloads; every payload carries `version: 2`.
 
 ## Next
 
