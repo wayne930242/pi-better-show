@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.14.0 - 2026-12-30
 
 - A viewer that shows the documents itself can say so on `better-show:viewer`: `show_doc` then opens no browser tab, and the page server stays up while the viewer is there. Editor documents open as before.
 
