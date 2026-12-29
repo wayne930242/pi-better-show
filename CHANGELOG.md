@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- A viewer that shows the documents itself can say so on `better-show:viewer`: `show_doc` then opens no browser tab, and the page server stays up while the viewer is there. Editor documents open as before.
+
 ## 0.13.0 - 2026-12-29
 
 - `show_doc` with `help: true` explains Markdown blocks, HTML form answers and React pages without opening a document.

@@ -26,6 +26,7 @@ import {
   type DocKind,
   type PublishedDocument,
   parseAnswer,
+  VIEWER_EVENT,
 } from "./contract.ts";
 import {
   createEditSession,
@@ -153,6 +154,9 @@ export function createBetterShow(pi: ExtensionAPI, deps: Deps = defaultDeps()) {
   /** Pages open in the browser, with the content the server last rendered for them. */
   const pages = new Map<string, string>();
   const openedAt = new Map<string, number>();
+  /** The viewer that shows the documents itself, while one says it is there, and whether it shows images too. */
+  let viewer: { images: boolean } | undefined;
+  const viewed = (path: string): boolean => viewer !== undefined && (viewer.images || !IMAGE_FILE.test(path));
   const answers = new Map<string, { id: string | undefined; result: { accepted: boolean; reason?: string } }>();
 
   // A save waits for the user's next message; an answer is an explicit send, so it starts a turn when idle.
@@ -232,8 +236,12 @@ export function createBetterShow(pi: ExtensionAPI, deps: Deps = defaultDeps()) {
     current?.close();
   };
 
-  /** The user closed the last tab: browser pages leave the screen, and the server stops unless an editor document still lists a capability. */
+  /**
+   * The user closed the last tab: browser pages leave the screen, and the server stops unless an editor document still
+   * lists a capability. A viewer holds no event stream, so while one is there no tab says nothing.
+   */
   const onIdle = (): void => {
+    if (viewer) return;
     let changed = false;
     for (const entry of docs.values()) {
       if (entry.screen !== "browser" || !entry.onScreen) continue;
@@ -372,6 +380,15 @@ export function createBetterShow(pi: ExtensionAPI, deps: Deps = defaultDeps()) {
     pi.events.emit(ANSWER_RESULT_EVENT, reply);
   };
 
+  /** A viewer came or left. Without one the server waits again for a tab, and stops when none comes. */
+  const onViewer = (data: unknown): void => {
+    if (closed || typeof data !== "object" || data === null) return;
+    const { version, present, images } = data as Record<string, unknown>;
+    if (version !== CONTRACT_VERSION || typeof present !== "boolean") return;
+    viewer = present ? { images: images === true } : undefined;
+    if (!viewer) server?.touch();
+  };
+
   /** A viewer that started late asks for the list: it is sent again as it stands, changing nothing else. */
   const onRequest = (data: unknown): void => {
     if (closed || typeof data !== "object" || data === null) return;
@@ -416,13 +433,13 @@ export function createBetterShow(pi: ExtensionAPI, deps: Deps = defaultDeps()) {
       : problemsIn(docs.get(absolute)?.display ?? nameFor(cwd, absolute), content);
   };
 
-  /** Opens pages in the default browser; a page whose tab the user closed opens again. */
+  /** Opens pages in the default browser, except those a viewer shows; a page whose tab the user closed opens again. */
   const showPages = async (group: Loaded[]): Promise<Loaded[]> => {
     const running = await ensureServer();
     for (const doc of group) allow.add(doc.absolute);
     const isClosed = (path: string): boolean =>
       !running.isOpen(path) && deps.now() - (openedAt.get(path) ?? -Infinity) >= PAGE_OPEN_WAIT_MS;
-    const fresh = group.filter((doc) => !pages.has(doc.absolute) || isClosed(doc.absolute));
+    const fresh = group.filter((doc) => !viewed(doc.absolute) && (!pages.has(doc.absolute) || isClosed(doc.absolute)));
     for (const doc of fresh) pages.delete(doc.absolute);
     reloadPages(group.map((doc) => doc.absolute));
     for (const doc of fresh) {
@@ -465,7 +482,10 @@ export function createBetterShow(pi: ExtensionAPI, deps: Deps = defaultDeps()) {
         "browser",
         reason,
       );
-      opened.push(`${list(browsed)} in the default browser (one tab per page)`);
+      const inViewer = browsed.filter((doc) => viewed(doc.absolute));
+      const inBrowser = browsed.filter((doc) => !viewed(doc.absolute));
+      if (inViewer.length > 0) opened.push(`${list(inViewer)} in the user's document viewer`);
+      if (inBrowser.length > 0) opened.push(`${list(inBrowser)} in the default browser (one tab per page)`);
     }
     if (texts.length > 0) {
       await ensureServer();
@@ -557,6 +577,7 @@ export function createBetterShow(pi: ExtensionAPI, deps: Deps = defaultDeps()) {
     edits,
     onAnswer,
     onRequest,
+    onViewer,
     miniSddFollowUp,
     agentWrote,
     agentWillWrite,
@@ -574,4 +595,4 @@ export function createBetterShow(pi: ExtensionAPI, deps: Deps = defaultDeps()) {
 }
 
 export type BetterShow = ReturnType<typeof createBetterShow>;
-export { ANSWER_EVENT, DOCUMENTS_REQUEST_EVENT };
+export { ANSWER_EVENT, DOCUMENTS_REQUEST_EVENT, VIEWER_EVENT };

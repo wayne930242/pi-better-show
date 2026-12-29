@@ -14,6 +14,7 @@ import {
   type Deps,
   DOCUMENTS_REQUEST_EVENT,
   defaultDeps,
+  VIEWER_EVENT,
 } from "./controller.ts";
 import { showDocTool } from "./tool.ts";
 
@@ -87,7 +88,9 @@ export function install(pi: ExtensionAPI, deps: Deps = defaultDeps()): BetterSho
 
   const stopAnswers = pi.events.on(ANSWER_EVENT, show.onAnswer);
   const stopRequests = pi.events.on(DOCUMENTS_REQUEST_EVENT, show.onRequest);
+  const stopViewer = pi.events.on(VIEWER_EVENT, show.onViewer);
   pi.on("session_shutdown", () => {
+    stopViewer();
     stopAnswers();
     stopRequests();
     show.shutdown();

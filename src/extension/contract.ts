@@ -6,6 +6,8 @@ export const DOCUMENTS_EVENT = "better-show:documents";
 export const DOCUMENTS_REQUEST_EVENT = "better-show:documents-request";
 export const ANSWER_EVENT = "better-show:answer";
 export const ANSWER_RESULT_EVENT = "better-show:answer-result";
+/** A viewer says that it shows the listed documents itself, so none opens in the browser of this computer. */
+export const VIEWER_EVENT = "better-show:viewer";
 
 /** `blocks` is a Markdown page with blocks, `html` a page that runs in a sandbox, `text` a document edited in the user's editor. */
 export type DocKind = "blocks" | "html" | "text";
@@ -31,6 +33,14 @@ export interface AnswerResult {
   accepted: boolean;
   /** `closed`, `invalid`, `empty`, or a delivery error. */
   reason?: string;
+}
+
+/** What a viewer sends on `better-show:viewer`. */
+export interface ViewerPresence {
+  version: typeof CONTRACT_VERSION;
+  present: boolean;
+  /** It shows images too, which the list leaves out: it reads them from the tool call. */
+  images?: boolean;
 }
 
 const KINDS: readonly AnswerKind[] = ["form", "review", "feedback", "pick", "suggest", "checklist"];

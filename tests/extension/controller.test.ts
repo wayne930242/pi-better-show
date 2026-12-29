@@ -7,6 +7,7 @@ import {
   CONTRACT_VERSION,
   DOCUMENTS_EVENT,
   DOCUMENTS_REQUEST_EVENT,
+  VIEWER_EVENT,
 } from "../../src/extension/contract.ts";
 import { createBetterShow, defaultDeps, PAGE_OPEN_WAIT_MS } from "../../src/extension/controller.ts";
 import { windowsTextEditor } from "../../src/extension/system.ts";
@@ -312,6 +313,59 @@ describe("event bus contract version 2", () => {
     expect(page).toMatchObject({ kind: "blocks", onScreen: false });
     expect(text).toMatchObject({ kind: "text", onScreen: true, capability: expect.any(String) });
     expect(both.show.server).toBeDefined();
+  });
+});
+
+describe("a viewer that shows the documents itself", () => {
+  const files = { "a.md": "# A", "i.png": "png", "n.txt": "t" };
+
+  test("opens no browser tab while it is there, and lists and serves the page as ever", async () => {
+    const t = setup({ files });
+    t.bus.emit(VIEWER_EVENT, { version: 2, present: true });
+    const result = await t.show.show(t.root, ["a.md"], "Read", "page");
+    expect(t.opened).toEqual([]);
+    expect(result.text).toStartWith("Opened a.md in the user's document viewer and returned");
+    const document = lists(t).at(-1)?.documents[0];
+    expect(document).toMatchObject({ display: "a.md", onScreen: true });
+    expect((await http(document?.capability as string)).body).toBe("# A");
+  });
+
+  test("still opens an image, which the list leaves out, unless the viewer says it shows images", async () => {
+    const t = setup({ files });
+    t.bus.emit(VIEWER_EVENT, { version: 2, present: true });
+    const both = await t.show.show(t.root, ["a.md", "i.png"], "Look", "page");
+    expect(t.opened).toHaveLength(1);
+    expect(t.opened[0]).toEndWith("/i.png");
+    expect(both.text).toContain("a.md in the user's document viewer and i.png in the default browser");
+    t.bus.emit(VIEWER_EVENT, { version: 2, present: true, images: true });
+    t.state.now = PAGE_OPEN_WAIT_MS + 1;
+    await t.show.show(t.root, ["i.png"], "Look", "page");
+    expect(t.opened).toHaveLength(1);
+  });
+
+  test("keeps the page server past the idle wait, and lets it stop once the viewer has left", async () => {
+    const t = setup({ files, idleMs: 60 });
+    t.bus.emit(VIEWER_EVENT, { version: 2, present: true });
+    await t.show.show(t.root, ["a.md"], "Read", "page");
+    await Bun.sleep(200);
+    expect(lists(t).at(-1)?.documents[0]).toMatchObject({ onScreen: true });
+    expect(t.show.server).toBeDefined();
+    t.bus.emit(VIEWER_EVENT, { version: 2, present: false });
+    await until(() => t.show.server === undefined);
+    await t.show.show(t.root, ["a.md"], "Read", "page");
+    expect(t.opened).toHaveLength(1);
+  });
+
+  test("leaves the editor to the user, and hears no other version", async () => {
+    const t = setup({ files, installed: ["code"] });
+    t.bus.emit(VIEWER_EVENT, { version: 2, present: true });
+    await t.show.show(t.root, ["n.txt"], "Edit");
+    expect(t.launched).toHaveLength(1);
+    const other = setup({ files });
+    for (const data of [{ version: 1, present: true }, { version: 2 }, { version: 2, present: "yes" }, null])
+      other.bus.emit(VIEWER_EVENT, data);
+    await other.show.show(other.root, ["a.md"], "Read", "page");
+    expect(other.opened).toHaveLength(1);
   });
 });
 

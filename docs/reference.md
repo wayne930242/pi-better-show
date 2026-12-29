@@ -835,7 +835,7 @@ When the agent writes a `docs/specs/<slug>/spec.md` whose header says `Status: p
 Other viewers (the pi-straw-boss GUI) read the same documents through `pi.events`, so the contract is versioned: every payload carries `version: 2`.
 
 <details>
-<summary>The four events</summary>
+<summary>The five events</summary>
 
 | Event | Payload |
 |---|---|
@@ -843,6 +843,7 @@ Other viewers (the pi-straw-boss GUI) read the same documents through `pi.events
 | `better-show:documents-request` | `{version}` asks for the list again; it is sent once on `better-show:documents`. Another `version`, or a request after the session ended, is ignored. |
 | `better-show:answer` | `{version, id, answerId, answer}` with `answer` an `Answer`. It reaches the agent as the same message a page answer produces. |
 | `better-show:answer-result` | `{version, id, answerId, accepted, reason?}`; `reason` is `closed`, `invalid` (wrong version or shape, or a `text` document), `empty`, or a delivery error. A repeated `answerId` gets its first result back and delivers nothing again. A payload without a string `id` and `answerId` gets no reply. |
+| `better-show:viewer` | `{version, present, images?}` from a viewer that shows the documents itself. While `present` is true, `show_doc` opens no browser tab for a listed page and the page server does not stop for want of one; with `images: true` it opens none for an image either, which the list leaves out. `present: false` ends both. Send it again after each `session_start`; another `version` is ignored. |
 
 A viewer that shows an `html` document in a frame receives its answers as `postMessage({source: "pbs-frame", type: "answer", answerId, answer})` from the frame (origin `"null"`) and replies `{source: "pbs-host", type: "answer-result", answerId, accepted, reason?}`. It also receives `{source: "pbs-frame", type: "selection", text, top?, left?}` whenever the user's selection in the frame changes (`text` is empty when it was cleared) and may offer its own feedback panel with it.
 
