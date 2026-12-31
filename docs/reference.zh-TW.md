@@ -1,4 +1,4 @@
-# pi-better-show 參考 <!-- source: docs/reference.md @ 8a2051d -->
+# pi-better-show 參考 <!-- source: docs/reference.md @ 2c9185a -->
 
 [README](../README.zh-TW.md) 背後的完整契約：每一種區塊、core、server、元素與 React 的 API，以及 `show_doc` extension 的細節。請找到需要的那一節，其餘可以略過。
 
@@ -824,7 +824,7 @@ flowchart TD
 
 ### 即時重新載入與關閉
 
-開啟的分頁跟著檔案走：agent 編輯顯示中的文件（`write`、`edit` 或 `bash`）時，分頁會重新載入。你關掉最後一個分頁後，伺服器 30 秒後停止（事件匯流排上有檢視器或讀取器在場時會繼續），下一次 `show_doc` 會啟動新的並再次開啟它的頁面；顯示一個你關掉分頁的頁面，會重新開啟它。
+開啟的分頁跟著檔案走：agent 編輯顯示中的文件（`write`、`edit` 或 `bash`）時，分頁會重新載入。你關掉最後一個分頁後，伺服器 30 秒後停止，除非編輯器文件、檢視器或讀取器還需要它；下一次 `show_doc` 會啟動新的並再次開啟它的頁面；顯示一個你關掉分頁的頁面，會重新開啟它。
 
 ### Mini SDD
 
