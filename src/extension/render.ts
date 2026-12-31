@@ -24,8 +24,8 @@ const attr = (name: string, value: string): string => ` ${name}="${escapeHtml(va
 export interface RenderOptions {
   /** The name the agent and the user know the document by; it rides in each answer's `ref.doc`. */
   display: string;
-  /** Fields already sent for a block, by block index, so a reloaded page shows what was sent. */
-  answered?: ReadonlyMap<number, readonly (readonly [string, string])[]>;
+  /** Fields already sent for a block, by its index and its data as JSON, so a reloaded page shows what was sent. */
+  answered?: (index: number, data: string) => readonly (readonly [string, string])[] | undefined;
 }
 
 function renderSegment(segment: Segment, options: RenderOptions): string {
@@ -40,8 +40,9 @@ function renderSegment(segment: Segment, options: RenderOptions): string {
       ].join("\n");
     case "block": {
       const tag = TAGS[segment.kind];
-      const answered = options.answered?.get(segment.index);
-      return `<${tag}${attr("data-json", JSON.stringify(segment.data))}${attr("doc", options.display)}${attr("block", String(segment.index))}${answered ? attr("data-answered", JSON.stringify(answered)) : ""}></${tag}>\n`;
+      const data = JSON.stringify(segment.data);
+      const answered = options.answered?.(segment.index, data);
+      return `<${tag}${attr("data-json", data)}${attr("doc", options.display)}${attr("block", String(segment.index))}${answered ? attr("data-answered", JSON.stringify(answered)) : ""}></${tag}>\n`;
     }
   }
 }

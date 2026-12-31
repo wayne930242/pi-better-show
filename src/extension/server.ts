@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readFileSync, realpathSync, statSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -76,6 +76,8 @@ export interface PageServer {
   isOpen: (path: string) => boolean;
   /** Restarts the idle wait while no page is open, so a page about to open gets all of it. */
   touch: () => void;
+  /** Drops what was sent, as a server started anew has it: a page opened after this asks again. */
+  forget: () => void;
   close: () => void;
 }
 
@@ -128,8 +130,11 @@ export function createPageServer(options: PageServerOptions): Promise<PageServer
   const streams = new Map<string, Set<ServerResponse>>();
   /** Prototypes served to a page's frame: the file's modification time then, and the pages that framed it. */
   const frames = new Map<string, { served: number; parents: Set<string> }>();
-  /** What was sent for a pick or chip, by page and block, so a reload shows it. */
-  const answered = new Map<string, Map<number, [string, string][]>>();
+  /** What was sent for a page's blocks, each with the question it answers: a block rewritten since then is open again. */
+  const answered = new Map<string, Map<number, { asked: string | undefined; fields: [string, string][] }>>();
+  /** The questions of each page as it was last drawn, by block index. */
+  const drawn = new Map<string, Map<number, string>>();
+  const digest = (text: string): string => createHash("sha256").update(text).digest("base64");
   let openStreams = 0;
   let idleTimer: NodeJS.Timeout | undefined;
   let stopped = false;
@@ -145,10 +150,7 @@ export function createPageServer(options: PageServerOptions): Promise<PageServer
     stopIdle();
     idleTimer = setTimeout(() => {
       idleTimer = undefined;
-      if (stopped || openStreams > 0) return;
-      // Every tab is closed: a page opened after this asks anew, whether or not the server goes on.
-      answered.clear();
-      options.onIdle?.();
+      if (!stopped && openStreams === 0) options.onIdle?.();
     }, idleMs);
     idleTimer.unref();
   };
@@ -267,7 +269,10 @@ export function createPageServer(options: PageServerOptions): Promise<PageServer
       const reply = options.onAnswer({ answerId: parsed.answerId, answer, page });
       const block = answer.ref?.block;
       if (reply.accepted && page && block !== undefined && (answer.kind === "pick" || answer.kind === "suggest")) {
-        answered.set(page, (answered.get(page) ?? new Map()).set(block, answer.fields));
+        answered.set(
+          page,
+          (answered.get(page) ?? new Map()).set(block, { asked: drawn.get(page)?.get(block), fields: answer.fields }),
+        );
       }
       json(response, 200, reply);
     });
@@ -378,11 +383,19 @@ export function createPageServer(options: PageServerOptions): Promise<PageServer
     if (MARKDOWN_FILE.test(path)) {
       const source = content.toString("utf8");
       const display = options.displayOf?.(path) ?? basename(path);
+      const blocks = new Map<number, string>();
+      drawn.set(path, blocks);
+      const sent = (index: number, data: string) => {
+        const asked = digest(data);
+        blocks.set(index, asked);
+        const known = answered.get(path)?.get(index);
+        return known && (known.asked ?? asked) === asked ? known.fields : undefined;
+      };
       const html = pageShell({
         title: titleOf(source, basename(path)),
         lang: langOf(source),
         prefix,
-        body: `<main><div class="pbs-page-tools" data-markdown-source="${escapeHtml(frame)}"></div>\n${renderBody(source, { display, answered: answered.get(path) ?? new Map() })}</main>`,
+        body: `<main><div class="pbs-page-tools" data-markdown-source="${escapeHtml(frame)}"></div>\n${renderBody(source, { display, answered: sent })}</main>`,
         scripts: ["page.js"],
       });
       return send(response, "text/html; charset=utf-8", PAGE_POLICY, html);
@@ -482,6 +495,10 @@ export function createPageServer(options: PageServerOptions): Promise<PageServer
         },
         isOpen: (path) => (streams.get(path)?.size ?? 0) > 0,
         touch: startIdle,
+        forget: () => {
+          answered.clear();
+          drawn.clear();
+        },
         close: () => {
           stopped = true;
           stopIdle();
@@ -489,6 +506,7 @@ export function createPageServer(options: PageServerOptions): Promise<PageServer
           streams.clear();
           frames.clear();
           answered.clear();
+          drawn.clear();
           server.close();
           server.closeAllConnections();
         },

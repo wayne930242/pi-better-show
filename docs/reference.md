@@ -824,7 +824,7 @@ The message reads `User edited notes.md:` and then the diff in a `diff` fence. W
 
 ### Live reload and closing
 
-Open tabs follow the file: when the agent edits a shown document (`write`, `edit`, or `bash`), they reload. When you close the last tab, the server stops after 30 seconds (it goes on while a viewer or a reader on the event bus is present), and the next `show_doc` starts a new one and opens its pages again; showing a page whose tab you closed opens it again.
+Open tabs follow the file: when the agent edits a shown document (`write`, `edit`, or `bash`), they reload. When you close the last tab, the server stops after 30 seconds, unless an editor document, a viewer or a reader still needs it, and the next `show_doc` starts a new one and opens its pages again; showing a page whose tab you closed opens it again.
 
 ### Mini SDD
 

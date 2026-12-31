@@ -38,7 +38,7 @@ Press **Send all answers** to send both answers and any comments in one message.
 | `edit` (the default) | Your editor | Specs and drafts you want to change in place | Your saves, as one net diff per file |
 
 To paste the whole Markdown file elsewhere, click **Copy Markdown** at the top of the page.
-Open pages reload when the agent edits the file. Close the last tab and the page server stops after 30 seconds; the next `show_doc` starts it again.
+Open pages reload when the agent edits the file. Close the last tab and the page server stops after 30 seconds, unless an editor document, a viewer or a reader still needs it; the next `show_doc` starts it again.
 
 <details>
 <summary>What you may see</summary>

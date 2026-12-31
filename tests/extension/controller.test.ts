@@ -433,12 +433,33 @@ describe("a reader that fetches the listed documents beside the browser", () => 
     expect(JSON.parse(reply.body)).toMatchObject({ accepted: true });
     expect((await http(url.href)).body).toContain("data-answered");
     await until(() => lists(t).at(-1)?.documents[0]?.onScreen === false);
+    // As from a server started anew: also the same question is open again.
+    expect((await http(url.href)).body).not.toContain("data-answered");
     writeFileSync(t.path("q.md"), block("Red", "Blue"));
     t.state.now = PAGE_OPEN_WAIT_MS + 1;
     await t.show.show(t.root, ["q.md"], "Pick again", "page");
     const page = (await http(t.opened[1] as string)).body;
     expect(page).toContain("Red");
     expect(page).not.toContain("data-answered");
+  });
+
+  test("stays present when the server could not start: its next word, or the next show, starts one", async () => {
+    for (const again of ["reader", "show"]) {
+      const t = setup({ files, idleMs: 60, failStart: 2 });
+      await t.show.show(t.root, ["a.md"], "Read", "page");
+      await until(() => t.show.server === undefined);
+      t.bus.emit(READER_EVENT, { version: 2, present: true });
+      await until(() => t.notices.length === 1);
+      if (again === "reader") t.bus.emit(READER_EVENT, { version: 2, present: true });
+      else {
+        t.state.now = PAGE_OPEN_WAIT_MS + 1;
+        await t.show.show(t.root, ["a.md"], "Read", "page");
+      }
+      await until(() => t.show.server !== undefined);
+      await Bun.sleep(200);
+      expect(lists(t).at(-1)?.documents[0]).toMatchObject({ onScreen: false, capability: expect.any(String) });
+      expect(t.served.count).toBe(3);
+    }
   });
 
   test("that leaves lets the server stop when only images were shown", async () => {

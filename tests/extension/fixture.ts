@@ -16,6 +16,8 @@ export interface Options {
   installed?: string[];
   platform?: string;
   idleMs?: number;
+  /** Which start of the page server fails, the first being 1. */
+  failStart?: number;
 }
 
 export function setup(options: Options = {}) {
@@ -51,6 +53,7 @@ export function setup(options: Options = {}) {
     openUrl: (url) => void opened.push(url),
     servePages: (serverOptions) => {
       served.count++;
+      if (served.count === options.failStart) return Promise.reject(new Error("no port"));
       return base.servePages({ ...serverOptions, idleMs: options.idleMs ?? 60_000 });
     },
     newId: () => `doc-${++ids}`,

@@ -251,7 +251,10 @@ export function createBetterShow(pi: ExtensionAPI, deps: Deps = defaultDeps()) {
       entry.onScreen = false;
       changed = true;
     }
-    if (!reader && ![...docs.values()].some((entry) => entry.screen === "editor")) closeServer();
+    if (![...docs.values()].some((entry) => entry.screen === "editor")) {
+      if (reader) server?.forget();
+      else closeServer();
+    }
     // A server that goes on keeps the content of listed documents only, so what was shown long ago does not pile up.
     for (const path of [...pages.keys()]) {
       if (docs.has(path)) continue;
@@ -404,7 +407,8 @@ export function createBetterShow(pi: ExtensionAPI, deps: Deps = defaultDeps()) {
   const onReader = async (data: unknown): Promise<void> => {
     if (closed || typeof data !== "object" || data === null) return;
     const { version, present } = data as Record<string, unknown>;
-    if (version !== CONTRACT_VERSION || typeof present !== "boolean" || present === reader) return;
+    if (version !== CONTRACT_VERSION || typeof present !== "boolean") return;
+    if (present === reader && (!present || server)) return; // said again: only a server that failed to start has work left
     reader = present;
     if (!present) server?.touch(); // also when only images were shown, which are not listed
     if (docs.size === 0) return;
@@ -412,7 +416,6 @@ export function createBetterShow(pi: ExtensionAPI, deps: Deps = defaultDeps()) {
       try {
         await ensureServer();
       } catch (error) {
-        reader = false; // so that the reader's next `present: true` tries again
         if (ctx?.hasUI) ctx.ui.notify(`better-show: ${(error as Error).message}`, "error");
         return;
       }

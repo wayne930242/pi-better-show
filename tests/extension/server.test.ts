@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { realpathSync, symlinkSync } from "node:fs";
+import { realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createAllowList } from "../../src/extension/files.ts";
 import {
@@ -352,6 +352,21 @@ describe("a Markdown page", () => {
     expect(page.body).toContain('block="1" data-answered="[[&quot;picked&quot;,&quot;One&quot;]]"');
     // A form stays editable: it is not replayed.
     expect(page.body).not.toMatch(/<pbs-form[^>]*data-answered/);
+  });
+
+  test("a question rewritten after its answer is open again, and the same one stays sent", async () => {
+    const ask = (one: string) => `# Q\n\n\`\`\`options\n- {title: ${one}}\n- {title: Two}\n\`\`\`\n`;
+    const t = await setup({ "doc/a.md": ask("One") }, ["doc/a.md"]);
+    await http(t.url("doc/a.md"));
+    await postJson(`${t.server.base}/answer`, {
+      answerId: "p1",
+      page: new URL(t.url("doc/a.md")).pathname,
+      answer: { kind: "pick", fields: [["picked", "Two"]], ref: { doc: "a.md", block: 0 } },
+    });
+    writeFileSync(join(t.root, "doc/a.md"), `More words.\n\n${ask("One")}`);
+    expect((await http(t.url("doc/a.md"))).body).toContain("data-answered");
+    writeFileSync(join(t.root, "doc/a.md"), ask("Red"));
+    expect((await http(t.url("doc/a.md"))).body).not.toContain("data-answered");
   });
 
   test("a diagram is drawn on the server, themed, and only from a bounded source", async () => {

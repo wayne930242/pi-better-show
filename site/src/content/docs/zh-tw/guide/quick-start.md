@@ -38,7 +38,7 @@ User submitted a form in the HTML review pane:
 | `edit`（預設） | 你的編輯器 | 想就地修改的 spec 與草稿 | 你的儲存，每個檔案一份淨 diff |
 
 要把整份 Markdown 原文貼到別處，按頁首的「複製 Markdown」。
-agent 編輯檔案時，開啟的頁面會重新載入。關掉最後一個分頁，頁面伺服器 30 秒後停止；下一次 `show_doc` 會再啟動它。
+agent 編輯檔案時，開啟的頁面會重新載入。關掉最後一個分頁，頁面伺服器 30 秒後停止，除非編輯器文件、檢視器或讀取器還需要它；下一次 `show_doc` 會再啟動它。
 
 <details>
 <summary>你可能會看到</summary>
