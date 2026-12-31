@@ -60,7 +60,7 @@ flavor 有 `discord`、`line` 與 `plain`。`keep` 列出介面自己會畫的�
 
 ## pi 旁邊的檢視器
 
-想要 `show_doc` 所顯示文件的檢視器（pi-straw-boss 的 GUI 就是），從 `better-show:documents` 事件讀取，並在 `better-show:answer` 上送回答案。[事件匯流排](/pi-better-show/zh-tw/reference/the-pi-extension/#事件匯流排)列出五個事件與它們的 payload；每個 payload 都帶 `version: 2`。
+想要 `show_doc` 所顯示文件的檢視器（pi-straw-boss 的 GUI 就是），從 `better-show:documents` 事件讀取，並在 `better-show:answer` 上送回答案。[事件匯流排](/pi-better-show/zh-tw/reference/the-pi-extension/#事件匯流排)列出各個事件與它們的 payload；每個 payload 都帶 `version: 2`。
 
 ## 接著
 

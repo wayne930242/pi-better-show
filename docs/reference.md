@@ -824,7 +824,7 @@ The message reads `User edited notes.md:` and then the diff in a `diff` fence. W
 
 ### Live reload and closing
 
-Open tabs follow the file: when the agent edits a shown document (`write`, `edit`, or `bash`), they reload. When you close the last tab, the server stops after 30 seconds, and the next `show_doc` starts a new one and opens its pages again; showing a page whose tab you closed opens it again.
+Open tabs follow the file: when the agent edits a shown document (`write`, `edit`, or `bash`), they reload. When you close the last tab, the server stops after 30 seconds (it goes on while a viewer or a reader on the event bus is present), and the next `show_doc` starts a new one and opens its pages again; showing a page whose tab you closed opens it again.
 
 ### Mini SDD
 
@@ -844,7 +844,7 @@ Other viewers (the pi-straw-boss GUI) read the same documents through `pi.events
 | `better-show:answer` | `{version, id, answerId, answer}` with `answer` an `Answer`. It reaches the agent as the same message a page answer produces. |
 | `better-show:answer-result` | `{version, id, answerId, accepted, reason?}`; `reason` is `closed`, `invalid` (wrong version or shape, or a `text` document), `empty`, or a delivery error. A repeated `answerId` gets its first result back and delivers nothing again. A payload without a string `id` and `answerId` gets no reply. |
 | `better-show:viewer` | `{version, present, images?}` from a viewer that shows the documents itself. While `present` is true, `show_doc` opens no browser tab for a listed page and the page server does not stop for want of one; with `images: true` it opens none for an image either, which the list leaves out. `present: false` ends both. Send it again after each `session_start`; another `version` is ignored. |
-| `better-show:reader` | `{version, present}` from a reader that fetches the listed documents by their `capability` beside the browser. While `present` is true, pages open in the browser as ever, the page server does not stop when their tabs are closed, and every listed document has a `capability`, also one shown before the reader came. `present: false` ends it. A reader and a viewer may both be present. Send it again after each `session_start`; another `version` is ignored. |
+| `better-show:reader` | `{version, present}` from a reader that fetches the listed documents by their `capability` beside the browser. While `present` is true, pages open in the browser as ever, the page server does not stop when their tabs are closed, and every listed document has a `capability`, also one shown before the reader came. `present: false` ends it, and nothing else does before the session ends, so a reader that goes away says so. A session has one reader: `present: false` from any ends it for all. A reader and a viewer may both be present. Send it again after each `session_start`; another `version` is ignored. |
 
 A viewer that shows an `html` document in a frame receives its answers as `postMessage({source: "pbs-frame", type: "answer", answerId, answer})` from the frame (origin `"null"`) and replies `{source: "pbs-host", type: "answer-result", answerId, accepted, reason?}`. It also receives `{source: "pbs-frame", type: "selection", text, top?, left?}` whenever the user's selection in the frame changes (`text` is empty when it was cleared) and may offer its own feedback panel with it.
 

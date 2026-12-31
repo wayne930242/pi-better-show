@@ -252,6 +252,12 @@ export function createBetterShow(pi: ExtensionAPI, deps: Deps = defaultDeps()) {
       changed = true;
     }
     if (!reader && ![...docs.values()].some((entry) => entry.screen === "editor")) closeServer();
+    // A server that goes on keeps the content of listed documents only, so what was shown long ago does not pile up.
+    for (const path of [...pages.keys()]) {
+      if (docs.has(path)) continue;
+      pages.delete(path);
+      openedAt.delete(path);
+    }
     if (changed || !server) publish();
   };
 
@@ -277,7 +283,9 @@ export function createBetterShow(pi: ExtensionAPI, deps: Deps = defaultDeps()) {
         onIdle,
       })
       .then((started) => {
-        server = started;
+        // The session ended while it started: nobody would close it later.
+        if (closed) started.close();
+        else server = started;
         return started;
       })
       .finally(() => {
@@ -398,15 +406,17 @@ export function createBetterShow(pi: ExtensionAPI, deps: Deps = defaultDeps()) {
     const { version, present } = data as Record<string, unknown>;
     if (version !== CONTRACT_VERSION || typeof present !== "boolean" || present === reader) return;
     reader = present;
+    if (!present) server?.touch(); // also when only images were shown, which are not listed
     if (docs.size === 0) return;
     if (present) {
       try {
         await ensureServer();
       } catch (error) {
+        reader = false; // so that the reader's next `present: true` tries again
         if (ctx?.hasUI) ctx.ui.notify(`better-show: ${(error as Error).message}`, "error");
         return;
       }
-    } else server?.touch();
+    }
     if (!closed) publish();
   };
 
@@ -457,6 +467,7 @@ export function createBetterShow(pi: ExtensionAPI, deps: Deps = defaultDeps()) {
   /** Opens pages in the default browser, except those a viewer shows; a page whose tab the user closed opens again. */
   const showPages = async (group: Loaded[]): Promise<Loaded[]> => {
     const running = await ensureServer();
+    if (closed) return [];
     for (const doc of group) allow.add(doc.absolute);
     const isClosed = (path: string): boolean =>
       !running.isOpen(path) && deps.now() - (openedAt.get(path) ?? -Infinity) >= PAGE_OPEN_WAIT_MS;
@@ -581,6 +592,7 @@ export function createBetterShow(pi: ExtensionAPI, deps: Deps = defaultDeps()) {
 
   const shutdown = (): void => {
     closed = true;
+    reader = false;
     stopSettle();
     docs.clear();
     answers.clear();

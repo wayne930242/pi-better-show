@@ -145,7 +145,10 @@ export function createPageServer(options: PageServerOptions): Promise<PageServer
     stopIdle();
     idleTimer = setTimeout(() => {
       idleTimer = undefined;
-      if (!stopped && openStreams === 0) options.onIdle?.();
+      if (stopped || openStreams > 0) return;
+      // Every tab is closed: a page opened after this asks anew, whether or not the server goes on.
+      answered.clear();
+      options.onIdle?.();
     }, idleMs);
     idleTimer.unref();
   };

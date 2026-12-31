@@ -413,6 +413,64 @@ describe("a reader that fetches the listed documents beside the browser", () => 
     expect(lists(t).at(-1)?.documents[0]?.capability).toBeUndefined();
   });
 
+  test("a question the agent rewrote after its tab was closed opens unanswered", async () => {
+    const block = (one: string, two: string) => `\`\`\`options\n- {title: ${one}}\n- {title: ${two}}\n\`\`\`\n`;
+    const t = setup({ files: { "q.md": block("One", "Two") }, idleMs: 60 });
+    t.bus.emit(READER_EVENT, { version: 2, present: true });
+    await t.show.show(t.root, ["q.md"], "Pick", "page");
+    const url = new URL(t.opened[0] as string);
+    const reply = await http(`${t.show.server?.base}/answer`, {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: url.origin },
+      chunks: [
+        JSON.stringify({
+          answerId: "a1",
+          page: url.pathname,
+          answer: { kind: "pick", fields: [["picked", "One"]], ref: { block: 0 } },
+        }),
+      ],
+    });
+    expect(JSON.parse(reply.body)).toMatchObject({ accepted: true });
+    expect((await http(url.href)).body).toContain("data-answered");
+    await until(() => lists(t).at(-1)?.documents[0]?.onScreen === false);
+    writeFileSync(t.path("q.md"), block("Red", "Blue"));
+    t.state.now = PAGE_OPEN_WAIT_MS + 1;
+    await t.show.show(t.root, ["q.md"], "Pick again", "page");
+    const page = (await http(t.opened[1] as string)).body;
+    expect(page).toContain("Red");
+    expect(page).not.toContain("data-answered");
+  });
+
+  test("that leaves lets the server stop when only images were shown", async () => {
+    const t = setup({ files: { "i.png": "png" }, idleMs: 60 });
+    t.bus.emit(READER_EVENT, { version: 2, present: true });
+    await t.show.show(t.root, ["i.png"], "Look", "page");
+    await until(() => t.show.pages.size === 0); // idle once: an image is not listed, so its content goes
+    expect(t.show.server).toBeDefined();
+    t.bus.emit(READER_EVENT, { version: 2, present: false });
+    await until(() => t.show.server === undefined);
+  });
+
+  test("a session that ends while the server starts leaves none behind", async () => {
+    const t = setup({ files, idleMs: 60 });
+    t.bus.emit(READER_EVENT, { version: 2, present: true });
+    const showing = t.show.show(t.root, ["a.md"], "Read", "page");
+    t.show.shutdown();
+    await showing.catch(() => {});
+    expect(t.served.count).toBe(1);
+    expect([t.show.server, t.opened]).toEqual([undefined, []]);
+  });
+
+  test("the content kept for reloads is that of the listed documents", async () => {
+    const many = Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`d${i}.md`, `# ${i}`]));
+    const t = setup({ files: many, idleMs: 60 });
+    t.bus.emit(READER_EVENT, { version: 2, present: true });
+    await t.show.show(t.root, Object.keys(many), "Read", "page");
+    await until(() => lists(t).at(-1)?.documents[0]?.onScreen === false);
+    expect([...t.show.pages.keys()].sort()).toEqual([...t.show.docs.keys()].sort());
+    expect(t.show.pages.size).toBeLessThan(40);
+  });
+
   test("of another version or shape is not heard", async () => {
     const t = setup({ files, idleMs: 60 });
     for (const data of [{ version: 1, present: true }, { version: 2 }, { version: 2, present: "yes" }, null])
