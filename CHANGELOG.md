@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.15.0 - 2026-12-31
 
 - A reader that fetches the listed documents can say so on `better-show:reader`: pages open in the browser as before, and every listed document stays readable after its tab is closed.
 - A block the agent rewrote opens unanswered, also while its tab stays open; until now the answer to the old one locked it.
