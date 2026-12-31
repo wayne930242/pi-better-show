@@ -1,4 +1,4 @@
-# pi-better-show 參考 <!-- source: docs/reference.md @ 9449120 -->
+# pi-better-show 參考 <!-- source: docs/reference.md @ 8a2051d -->
 
 [README](../README.zh-TW.md) 背後的完整契約：每一種區塊、core、server、元素與 React 的 API，以及 `show_doc` extension 的細節。請找到需要的那一節，其餘可以略過。
 
@@ -824,7 +824,7 @@ flowchart TD
 
 ### 即時重新載入與關閉
 
-開啟的分頁跟著檔案走：agent 編輯顯示中的文件（`write`、`edit` 或 `bash`）時，分頁會重新載入。你關掉最後一個分頁後，伺服器 30 秒後停止，下一次 `show_doc` 會啟動新的並再次開啟它的頁面；顯示一個你關掉分頁的頁面，會重新開啟它。
+開啟的分頁跟著檔案走：agent 編輯顯示中的文件（`write`、`edit` 或 `bash`）時，分頁會重新載入。你關掉最後一個分頁後，伺服器 30 秒後停止（事件匯流排上有檢視器或讀取器在場時會繼續），下一次 `show_doc` 會啟動新的並再次開啟它的頁面；顯示一個你關掉分頁的頁面，會重新開啟它。
 
 ### Mini SDD
 
@@ -844,7 +844,7 @@ agent 寫了標頭是 `Status: proposed` 的 `docs/specs/<slug>/spec.md` 時，�
 | `better-show:answer` | `{version, id, answerId, answer}`，`answer` 是一個 `Answer`。它到達 agent 時，與頁面作答產生的訊息相同。 |
 | `better-show:answer-result` | `{version, id, answerId, accepted, reason?}`；`reason` 是 `closed`、`invalid`（版本或形狀錯誤，或是 `text` 文件）、`empty`，或傳遞錯誤。重複的 `answerId` 會拿回第一次的結果，且不會再傳遞一次。沒有字串 `id` 與 `answerId` 的 payload 得不到回覆。 |
 | `better-show:viewer` | `{version, present, images?}`，由自己顯示文件的檢視器送出。`present` 為 true 時，`show_doc` 不會為清單上的頁面開瀏覽器分頁，頁面伺服器也不會因為沒有分頁而停止；加上 `images: true`，不在清單上的圖片也不開分頁。`present: false` 結束這兩件事。每次 `session_start` 之後要再送一次；別的 `version` 會被忽略。 |
-| `better-show:reader` | `{version, present}`，由在瀏覽器之外以 `capability` 讀取清單上文件的讀取器送出。`present` 為 true 時，頁面照常在瀏覽器開啟，分頁關閉後頁面伺服器也不會停止，而且清單上的每一份文件都有 `capability`，讀取器來之前顯示的也有。`present: false` 結束這件事。讀取器和檢視器可以同時在。每次 `session_start` 之後要再送一次；別的 `version` 會被忽略。 |
+| `better-show:reader` | `{version, present}`，由在瀏覽器之外以 `capability` 讀取清單上文件的讀取器送出。`present` 為 true 時，頁面照常在瀏覽器開啟，分頁關閉後頁面伺服器也不會停止，而且清單上的每一份文件都有 `capability`，讀取器來之前顯示的也有。`present: false` 結束這件事；在工作階段結束之前沒有別的東西會結束它，所以讀取器離開時要說一聲。一個工作階段只有一個讀取器：任何一方送出 `present: false`，就對所有人結束。讀取器和檢視器可以同時在。每次 `session_start` 之後要再送一次；別的 `version` 會被忽略。 |
 
 在 frame 中顯示 `html` 文件的檢視器，會以 frame 傳來的 `postMessage({source: "pbs-frame", type: "answer", answerId, answer})`（origin 為 `"null"`）收到它的答案，並回覆 `{source: "pbs-host", type: "answer-result", answerId, accepted, reason?}`。使用者在 frame 中的選取一有變化（清除時 `text` 為空），它也會收到 `{source: "pbs-frame", type: "selection", text, top?, left?}`，並可以用它提供自己的意見面板。
 
