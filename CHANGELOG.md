@@ -3,7 +3,7 @@
 ## Unreleased
 
 - A reader that fetches the listed documents can say so on `better-show:reader`: pages open in the browser as before, and every listed document stays readable after its tab is closed.
-- A question the agent rewrote opens unanswered, also while its tab stays open; until now the answer to the old one locked it.
+- A block the agent rewrote opens unanswered, also while its tab stays open; until now the answer to the old one locked it.
 
 ## 0.14.0 - 2026-12-30
 
