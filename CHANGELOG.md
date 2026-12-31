@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- A reader that fetches the listed documents can say so on `better-show:reader`: pages open in the browser as before, and every listed document stays readable after its tab is closed.
+
 ## 0.14.0 - 2026-12-30
 
 - A viewer that shows the documents itself can say so on `better-show:viewer`: `show_doc` then opens no browser tab, and the page server stays up while the viewer is there. Editor documents open as before.

@@ -8,6 +8,8 @@ export const ANSWER_EVENT = "better-show:answer";
 export const ANSWER_RESULT_EVENT = "better-show:answer-result";
 /** A viewer says that it shows the listed documents itself, so none opens in the browser of this computer. */
 export const VIEWER_EVENT = "better-show:viewer";
+/** A reader says that it fetches the listed documents by their capability, beside the browser: the pages open there as ever. */
+export const READER_EVENT = "better-show:reader";
 
 /** `blocks` is a Markdown page with blocks, `html` a page that runs in a sandbox, `text` a document edited in the user's editor. */
 export type DocKind = "blocks" | "html" | "text";

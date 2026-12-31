@@ -26,6 +26,7 @@ import {
   type DocKind,
   type PublishedDocument,
   parseAnswer,
+  READER_EVENT,
   VIEWER_EVENT,
 } from "./contract.ts";
 import {
@@ -156,6 +157,8 @@ export function createBetterShow(pi: ExtensionAPI, deps: Deps = defaultDeps()) {
   const openedAt = new Map<string, number>();
   /** The viewer that shows the documents itself, while one says it is there, and whether it shows images too. */
   let viewer: { images: boolean } | undefined;
+  /** Something reads the listed documents by their capability, so each keeps one, its browser tab open or closed. */
+  let reader = false;
   const viewed = (path: string): boolean => viewer !== undefined && (viewer.images || !IMAGE_FILE.test(path));
   const answers = new Map<string, { id: string | undefined; result: { accepted: boolean; reason?: string } }>();
 
@@ -222,7 +225,7 @@ export function createBetterShow(pi: ExtensionAPI, deps: Deps = defaultDeps()) {
       reason: entry.reason,
       revision: entry.revision,
       onScreen: entry.onScreen,
-      ...(server && (entry.onScreen || entry.screen === "editor")
+      ...(server && (entry.onScreen || entry.screen === "editor" || reader)
         ? { capability: server.capabilityOf(entry.id, entry.path), assets: server.assetsOf(entry.id) }
         : {}),
     }));
@@ -238,7 +241,7 @@ export function createBetterShow(pi: ExtensionAPI, deps: Deps = defaultDeps()) {
 
   /**
    * The user closed the last tab: browser pages leave the screen, and the server stops unless an editor document still
-   * lists a capability. A viewer holds no event stream, so while one is there no tab says nothing.
+   * lists a capability or a reader is there. A viewer holds no event stream, so while one is there no tab says nothing.
    */
   const onIdle = (): void => {
     if (viewer) return;
@@ -248,7 +251,7 @@ export function createBetterShow(pi: ExtensionAPI, deps: Deps = defaultDeps()) {
       entry.onScreen = false;
       changed = true;
     }
-    if (![...docs.values()].some((entry) => entry.screen === "editor")) closeServer();
+    if (!reader && ![...docs.values()].some((entry) => entry.screen === "editor")) closeServer();
     if (changed || !server) publish();
   };
 
@@ -387,6 +390,24 @@ export function createBetterShow(pi: ExtensionAPI, deps: Deps = defaultDeps()) {
     if (version !== CONTRACT_VERSION || typeof present !== "boolean") return;
     viewer = present ? { images: images === true } : undefined;
     if (!viewer) server?.touch();
+  };
+
+  /** A reader came or left. The documents listed before it came get their capability back; without one the server waits for a tab again. */
+  const onReader = async (data: unknown): Promise<void> => {
+    if (closed || typeof data !== "object" || data === null) return;
+    const { version, present } = data as Record<string, unknown>;
+    if (version !== CONTRACT_VERSION || typeof present !== "boolean" || present === reader) return;
+    reader = present;
+    if (docs.size === 0) return;
+    if (present) {
+      try {
+        await ensureServer();
+      } catch (error) {
+        if (ctx?.hasUI) ctx.ui.notify(`better-show: ${(error as Error).message}`, "error");
+        return;
+      }
+    } else server?.touch();
+    if (!closed) publish();
   };
 
   /** A viewer that started late asks for the list: it is sent again as it stands, changing nothing else. */
@@ -578,6 +599,7 @@ export function createBetterShow(pi: ExtensionAPI, deps: Deps = defaultDeps()) {
     onAnswer,
     onRequest,
     onViewer,
+    onReader,
     miniSddFollowUp,
     agentWrote,
     agentWillWrite,
@@ -595,4 +617,4 @@ export function createBetterShow(pi: ExtensionAPI, deps: Deps = defaultDeps()) {
 }
 
 export type BetterShow = ReturnType<typeof createBetterShow>;
-export { ANSWER_EVENT, DOCUMENTS_REQUEST_EVENT, VIEWER_EVENT };
+export { ANSWER_EVENT, DOCUMENTS_REQUEST_EVENT, READER_EVENT, VIEWER_EVENT };

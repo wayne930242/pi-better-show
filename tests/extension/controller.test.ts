@@ -7,6 +7,7 @@ import {
   CONTRACT_VERSION,
   DOCUMENTS_EVENT,
   DOCUMENTS_REQUEST_EVENT,
+  READER_EVENT,
   VIEWER_EVENT,
 } from "../../src/extension/contract.ts";
 import { createBetterShow, defaultDeps, PAGE_OPEN_WAIT_MS } from "../../src/extension/controller.ts";
@@ -366,6 +367,58 @@ describe("a viewer that shows the documents itself", () => {
       other.bus.emit(VIEWER_EVENT, data);
     await other.show.show(other.root, ["a.md"], "Read", "page");
     expect(other.opened).toHaveLength(1);
+  });
+});
+
+describe("a reader that fetches the listed documents beside the browser", () => {
+  const files = { "a.md": "# A" };
+
+  test("leaves the tab to the user, and the page stays readable once that tab is closed", async () => {
+    const t = setup({ files, idleMs: 60 });
+    t.bus.emit(READER_EVENT, { version: 2, present: true });
+    await t.show.show(t.root, ["a.md"], "Read", "page");
+    expect(t.opened).toHaveLength(1);
+    await until(() => lists(t).at(-1)?.documents[0]?.onScreen === false);
+    const document = lists(t).at(-1)?.documents[0];
+    expect((await http(document?.capability as string)).body).toBe("# A");
+    t.state.now = PAGE_OPEN_WAIT_MS + 1;
+    await t.show.show(t.root, ["a.md"], "Read", "page");
+    expect(t.opened).toHaveLength(2);
+  });
+
+  test("that comes late makes a document readable whose server had stopped", async () => {
+    const t = setup({ files, idleMs: 60 });
+    await t.show.show(t.root, ["a.md"], "Read", "page");
+    await until(() => t.show.server === undefined);
+    expect(lists(t).at(-1)?.documents[0]?.capability).toBeUndefined();
+    t.bus.emit(READER_EVENT, { version: 2, present: true });
+    await until(() => lists(t).at(-1)?.documents[0]?.capability !== undefined);
+    const document = lists(t).at(-1)?.documents[0];
+    expect(document).toMatchObject({ onScreen: false });
+    expect((await http(document?.capability as string)).body).toBe("# A");
+    expect(t.opened).toHaveLength(1);
+  });
+
+  test("and a viewer each hold the server on their own; it stops when both have left", async () => {
+    const t = setup({ files, idleMs: 60 });
+    t.bus.emit(READER_EVENT, { version: 2, present: true });
+    t.bus.emit(VIEWER_EVENT, { version: 2, present: true });
+    await t.show.show(t.root, ["a.md"], "Read", "page");
+    expect(t.opened).toEqual([]);
+    t.bus.emit(VIEWER_EVENT, { version: 2, present: false });
+    await until(() => lists(t).at(-1)?.documents[0]?.onScreen === false);
+    expect(lists(t).at(-1)?.documents[0]?.capability).toBeDefined();
+    t.bus.emit(READER_EVENT, { version: 2, present: false });
+    await until(() => t.show.server === undefined);
+    expect(lists(t).at(-1)?.documents[0]?.capability).toBeUndefined();
+  });
+
+  test("of another version or shape is not heard", async () => {
+    const t = setup({ files, idleMs: 60 });
+    for (const data of [{ version: 1, present: true }, { version: 2 }, { version: 2, present: "yes" }, null])
+      t.bus.emit(READER_EVENT, data);
+    await t.show.show(t.root, ["a.md"], "Read", "page");
+    await until(() => t.show.server === undefined);
   });
 });
 
